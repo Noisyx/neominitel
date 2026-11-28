@@ -398,4 +398,18 @@ Method: `prototypes/defi-hauntings.ts` builds challenges (word `Ectoplasme`, key
 
 Murmure details: on the near-empty page, the 7 passes are grouped but the vote leaves the key row damaged (0 / 3). On the full page one pass is already enough (2 / 3) and the transmission lasts 196 s. The L4 burst wave is tuned to the L4 page length and to a seed chosen by the generator's verification, which a player's challenge does not have.
 
-Decision: P7 asserts Radio désaccordée and Voix du retour only. Murmure stays available, marked *expérimental* with a warning to try the challenge first. No level threshold changed.
+First decision: P7 asserted Radio désaccordée and Voix du retour only and Murmure was marked *expérimental*. Replaced by the redesign below. No level threshold changed.
+
+### Murmure redesigned for challenges (whispered letters)
+
+Instead of the L4 burst wave, a Murmure challenge sends 7 passes of the page in which the ghost replaces some letters of the secret word: in pass p, letter i is wrong when (i + p) mod 7 is 0, 2 or 4 (`murmurePasses` in `src/workers/haunt.ts`). Each letter is wrong in 3 passes of 7, so the per-cell majority of the 7 passes is right. Every pass has at least one wrong letter for a word of 3 letters or more, because every run of 3 consecutive residues mod 7 meets {0, 2, 4}. The rest of the page is byte-identical, so the 7 passes group into one vote. Noise and gap stay those of L4 (Eb/N0 18 dB, 800 ms).
+
+Same method as above, 3 pages x 5 seeds (4242, 1, 2, 3, 4), run of 28 Nov 2026:
+
+| Page | Feature on (Vote): key row exact | Feature off: key row exact | Passes grouped |
+|---|---|---|---|
+| near-empty (171 bytes, 16 s) | 5 / 5 | 0 / 5 | 7 |
+| drawing (1 644 bytes, 102 s) | 5 / 5 | 0 / 5 | 7 |
+| full (3 260 bytes, 196 s) | 5 / 5 | 0 / 5 | 7 |
+
+Decision: Murmure is no longer experimental; P7 covers it and P8 checks the pattern (each letter wrong in exactly 3 passes, every pass wrong somewhere, nothing else changed). The FANTOME L4 level keeps its burst wave. Remaining cost: 7 passes of a full page last more than 3 minutes; the challenge form shows the duration.

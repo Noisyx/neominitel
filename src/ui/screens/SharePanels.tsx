@@ -1,8 +1,11 @@
 // neominitel-plus requirements 3 and 4: the share panels of the 3615 LIBRE editor (page link with
 // QR code, personal gallery, FANTOME challenge).
-import { useState, type ReactElement } from 'react';
+import { useMemo, useState, type ReactElement } from 'react';
+import { CHANNELS, FRAME } from '../../modem';
 import { buildChallenge, DEFI_WORD_MAX, HAUNTINGS } from '../../services/defi';
-import type { LibreDraft } from '../../services/libre-editor';
+import { encodeDraft, type LibreDraft } from '../../services/libre-editor';
+
+const CHARS_PER_SECOND = CHANNELS.forward.baud / FRAME.bitsPerFrame;
 import { encodeShareLink, MAX_GALLERY_PAGES, MAX_HINT_CHARS, MAX_TITLE_CHARS, type SharedChallenge, type SharePayload } from '../../services/share-codec';
 import { addToGallery, browserGalleryStorage, readGallery, removeFromGallery, type GalleryStorage } from '../gallery-store';
 import { QrCode } from '../qr/QrCode';
@@ -154,6 +157,7 @@ export function ChallengePanel({ draft, shareBaseUrl, onTry }: ChallengePanelPro
   const [challenge, setChallenge] = useState<SharedChallenge | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const pageBytes = useMemo(() => encodeDraft(draft)?.length ?? 0, [draft]);
 
   function make(): SharedChallenge | null {
     const { salt, seed } = randomSaltAndSeed();
@@ -197,7 +201,7 @@ export function ChallengePanel({ draft, shareBaseUrl, onTry }: ChallengePanelPro
       <div className="nm-libre-row">
         <select value={haunting} aria-label="Hantise" onChange={(e) => { setHaunting(Number(e.target.value)); edit(); }}>
           {HAUNTINGS.map((h, i) => (
-            <option key={h.id} value={i}>{`${h.name} (${h.level})${h.id === 'murmure' ? ' – expérimental' : ''}`}</option>
+            <option key={h.id} value={i}>{`${h.name} (${h.level})`}</option>
           ))}
         </select>
         <input type="text" maxLength={MAX_HINT_CHARS} value={hint} placeholder="Indice pour votre ami" aria-label="Indice (120 caractères au plus)" onChange={(e) => { setHint(e.target.value); edit(); }} />
@@ -209,8 +213,7 @@ export function ChallengePanel({ draft, shareBaseUrl, onTry }: ChallengePanelPro
       </p>
       {HAUNTINGS[haunting]?.id === 'murmure' && (
         <p className="nm-share-tip">
-          Murmure est réglé pour les pages FANTOME : sur votre page, même le vote peut ne pas suffire.
-          Essayez votre défi avant de l&apos;envoyer.
+          {`Murmure : la page passe 7 fois et le fantôme souffle de fausses lettres, jamais les mêmes. Durée : environ ${Math.round(7 * (pageBytes / CHARS_PER_SECOND + 0.8))} s (une page légère passe plus vite).`}
         </p>
       )}
       <div className="nm-libre-row">

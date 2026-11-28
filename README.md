@@ -114,6 +114,6 @@ Released under the [MIT License](LICENSE). The 8×10 Videotex pixel font, proced
 - **Carte postale sonore**: any page becomes a 16 kHz WAV to send as a file; Fichier mode also opens voice notes and other audio files (pages survive Opus only from 64 kbit/s, see `docs/calibration.md`).
 - **Mode salle**: in Serveur mode, *Diffusion en boucle* replays the page every 1.5 s; phones in Écoute vote across passes. A QR code brings the audience to the site.
 - **3615 GALERIE**: up to 9 LIBRE pages in one compressed link or QR code.
-- **3615 DEFI**: a LIBRE page with a secret word, haunted by a FANTOME level damage, shared as a link. *Murmure* is experimental on player pages.
+- **3615 DEFI**: a LIBRE page with a secret word, haunted by a FANTOME level damage, shared as a link. With *Murmure*, the ghost whispers different wrong letters at each of the 7 passes: only *Vote* reads the word.
 
 Spec: `.kiro/specs/neominitel-plus/`.

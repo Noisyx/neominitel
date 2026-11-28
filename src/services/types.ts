@@ -4,6 +4,9 @@ export type { FunctionKey };
 
 export type ServiceId = 'SOMMAIRE' | 'MATHS' | 'FANTOME' | 'LIBRE' | 'GALERIE' | 'DEFI';
 
+/** Start of the key line of a 3615 DEFI page; the worker finds the secret word right after it. */
+export const DEFI_KEY_PREFIX = 'CLEF : ';
+
 /** Ids of the FANTOME hauntings a challenge can use (neominitel-plus). */
 export type HauntingName = 'parasites' | 'desaccord' | 'murmure' | 'retour';
 

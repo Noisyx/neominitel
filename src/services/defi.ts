@@ -7,7 +7,7 @@ import { COLOURS, encodePage, PAGE_FIRST_ROW, PAGE_LAST_ROW, type PageSource } f
 import { encodeDraft, setTextLines, type LibreDraft } from './libre-editor';
 import { toVideotexText } from './galerie';
 import { HAUNTING_COUNT, MAX_HINT_CHARS, MAX_TITLE_CHARS, type SharedChallenge } from './share-codec';
-import type { HauntingName, InputFieldSpec, Service, ServiceInput, ServiceOutput } from './types';
+import { DEFI_KEY_PREFIX, type HauntingName, type InputFieldSpec, type Service, type ServiceInput, type ServiceOutput } from './types';
 
 /** Haunting ids, in link order (index 0..3). The damage parameters live in `src/workers/haunt.ts`. */
 export const HAUNTING_IDS: readonly HauntingName[] = ['parasites', 'desaccord', 'murmure', 'retour'];
@@ -62,7 +62,7 @@ export function isValidWord(word: string): boolean {
 
 /** Text of the key line written on the challenge page. */
 export function keyLineText(word: string): string {
-  return `CLEF : ${word.trim()}`;
+  return `${DEFI_KEY_PREFIX}${word.trim()}`;
 }
 
 /** Short page sent at 75 baud for the "Voix du retour" haunting: the title and the key line. */
