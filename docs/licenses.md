@@ -12,5 +12,10 @@ NeoMinitel is released under the **MIT License** (see [LICENSE](../LICENSE)).
 - **Origin:** Original SVG illustration drawn for NeoMinitel, inspired by early 1980s French desktop videotex terminals. Contains **no** Orange, France Télécom, PTT, or Telic-Alcatel logos or trademarks.
 - **Licence:** **MIT License** (copyright 2026 NeoMinitel contributors).
 
+## QR code encoder (`qrcode-generator`, used by `src/ui/qr/QrCode.tsx`)
+- **Origin:** npm package `qrcode-generator` 2.0.4 by Kazuhiko Arase (https://github.com/kazuhikoarase/qrcode-generator).
+- **Licence:** **MIT License**. "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
+- **Use:** QR codes of the site address (mode salle) and of share links (neominitel-plus).
+
 ## Reference Recordings (`tests/fixtures/`)
 No external audio recordings are bundled yet. Any reference recording added for `[STRETCH]` interoperability testing (modem task 16) must have its source and open licence recorded here before commit.

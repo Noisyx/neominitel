@@ -108,3 +108,12 @@ Every component in NeoMinitel was designed and verified spec-first in [`.kiro/`]
 ## Original Assets & Licence
 
 Released under the [MIT License](LICENSE). The 8×10 Videotex pixel font, procedural ambient drones, and terminal shell SVG are original works created for NeoMinitel with **no** Orange, France Télécom, or PTT logos or trademarks — see [`docs/licenses.md`](docs/licenses.md).
+
+## Share without a server (neominitel-plus)
+
+- **Carte postale sonore**: any page becomes a 16 kHz WAV to send as a file; Fichier mode also opens voice notes and other audio files (pages survive Opus only from 64 kbit/s, see `docs/calibration.md`).
+- **Mode salle**: in Serveur mode, *Diffusion en boucle* replays the page every 1.5 s; phones in Écoute vote across passes. A QR code brings the audience to the site.
+- **3615 GALERIE**: up to 9 LIBRE pages in one compressed link or QR code.
+- **3615 DEFI**: a LIBRE page with a secret word, haunted by a FANTOME level damage, shared as a link. *Murmure* is experimental on player pages.
+
+Spec: `.kiro/specs/neominitel-plus/`.

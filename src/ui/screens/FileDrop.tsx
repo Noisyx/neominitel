@@ -6,6 +6,7 @@ import {
   type DragEvent,
   type ReactElement,
 } from 'react';
+import { AUDIO_FILE_ACCEPT } from '../../audio/decode-any';
 
 export type FileDecodeStatus =
   | 'idle'
@@ -102,7 +103,7 @@ export function FileDrop({
     >
       <p className="nm-start-memorial">Décodage d&apos;enregistrement WAV V.23</p>
       <p className="nm-start-caption">
-        Glissez-déposez un fichier <code>.wav</code> sur l&apos;écran ou sélectionnez-le
+        Glissez-déposez un fichier <code>.wav</code> ou un message vocal (Opus, M4A, MP3…) sur l&apos;écran ou sélectionnez-le
         pour le démoduler plus vite que le temps réel (ou l&apos;écouter à cadence réelle).
       </p>
 
@@ -127,7 +128,7 @@ export function FileDrop({
           ref={fileInputRef}
           id={inputId}
           type="file"
-          accept=".wav,audio/wav,audio/wave,audio/x-wav"
+          accept={AUDIO_FILE_ACCEPT}
           className="nm-sr-only"
           onChange={handleFileChange}
         />
@@ -136,7 +137,7 @@ export function FileDrop({
           className="nm-btn nm-btn-connexion"
           onClick={() => fileInputRef.current?.click()}
         >
-          Choisir un fichier .wav
+          Choisir un fichier audio
         </button>
       </div>
     </div>
@@ -223,7 +224,7 @@ export function FileModeBar({
         <input
           ref={pickerRef}
           type="file"
-          accept=".wav,audio/wav,audio/wave,audio/x-wav"
+          accept={AUDIO_FILE_ACCEPT}
           className="nm-sr-only"
           onChange={handleFileChange}
         />
@@ -232,7 +233,7 @@ export function FileModeBar({
           className="nm-btn"
           onClick={() => pickerRef.current?.click()}
         >
-          Charger un .wav…
+          Charger un fichier audio…
         </button>
 
         {hasLoadedBuffer && (

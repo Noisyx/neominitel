@@ -3,6 +3,7 @@ import {
   overlayInputFieldOnScreen,
   type InputFieldSpec,
   type RouterState,
+  type ServiceOutput,
 } from '../services';
 import {
   cloneCell,
@@ -70,6 +71,8 @@ export interface UiState {
   rxChannel: 'forward' | 'backward';
   /** Backward keyboard (task 17): Écoute sends its keys at 75 baud, Serveur listens for them. */
   backKeys: boolean;
+  /** neominitel-plus requirement 2: Serveur broadcast loop ("mode salle") and its pass counter. */
+  broadcast: { on: boolean; passes: number };
   voteOn: boolean;
   votes: VoteStore;
   hudVisible: boolean;
@@ -111,6 +114,8 @@ export type UiAction =
   | { type: 'TOGGLE_RX_CHANNEL' }
   | { type: 'TOGGLE_BACK_KEYS' }
   | { type: 'BACK_KEYS_FAILED'; message: string }
+  | { type: 'TOGGLE_BROADCAST' }
+  | { type: 'BROADCAST_PASS' }
   | { type: 'TOGGLE_VOTE' }
   | { type: 'SET_SIM'; sim: SimParams }
   | { type: 'CLEAR_BER_POINTS' }
@@ -209,6 +214,7 @@ export function createInitialUiState(standby: Screen): UiState {
     threshold: 'fixed',
     rxChannel: 'forward',
     backKeys: false,
+    broadcast: { on: false, passes: 0 },
     voteOn: true,
     votes: createEmptyVoteStore(),
     hudVisible: false,
@@ -289,6 +295,17 @@ export function resolvePublicAssetUrl(rawUrl: string): string {
   return `${normalizedBase}${cleanRel}`;
 }
 
+/**
+ * Key of an output streamed as recorded audio (FANTOME `playWav`, DEFI `playHaunted`), or
+ * undefined for a page modulated from its bytes. Two equal keys are the same recording, so their
+ * receptions share one similarity vote.
+ */
+export function streamedOutputKey(out: ServiceOutput): string | undefined {
+  if (out.playWav !== undefined) return out.playWav;
+  if (out.playHaunted) return `haunt:${out.pageId}:${out.playHaunted.seed}:${out.playHaunted.bytes.length}`;
+  return undefined;
+}
+
 export function uiReducer(state: UiState, action: UiAction): UiState {
   switch (action.type) {
     case 'SWITCH_MODE': {
@@ -322,6 +339,7 @@ export function uiReducer(state: UiState, action: UiAction): UiState {
         file: INITIAL_FILE_MODE_STATE,
         quality: undefined,
         notice: undefined,
+        broadcast: { on: false, passes: 0 },
       };
     }
 
@@ -351,15 +369,17 @@ export function uiReducer(state: UiState, action: UiAction): UiState {
         autoRepeatTarget: 0,
         quality: undefined,
         notice: undefined,
+        broadcast: { on: state.broadcast.on, passes: 1 },
       };
     }
 
     case 'UPDATE_ROUTER_FOR_TRANSMIT': {
-      const isWavOutput = action.router.lastOutput.playWav !== undefined;
+      const wavKey = streamedOutputKey(action.router.lastOutput);
+      const isWavOutput = wavKey !== undefined;
       const sameWav =
         isWavOutput &&
         !action.resetVote &&
-        state.router?.lastOutput.playWav === action.router.lastOutput.playWav;
+        (state.router ? streamedOutputKey(state.router.lastOutput) : undefined) === wavKey;
 
       let nextVotes: VoteStore;
       if (isWavOutput) {
@@ -397,6 +417,7 @@ export function uiReducer(state: UiState, action: UiAction): UiState {
         cps: 0,
         rxHistory: [],
         autoRepeatTarget: samePage ? state.autoRepeatTarget : 0,
+        broadcast: samePage ? state.broadcast : { on: state.broadcast.on, passes: 1 },
         notice: undefined,
       };
     }
@@ -709,6 +730,12 @@ export function uiReducer(state: UiState, action: UiAction): UiState {
         ...state,
         rxChannel: state.rxChannel === 'backward' ? 'forward' : 'backward',
       };
+
+    case 'TOGGLE_BROADCAST':
+      return { ...state, broadcast: { on: !state.broadcast.on, passes: state.broadcast.passes } };
+
+    case 'BROADCAST_PASS':
+      return { ...state, broadcast: { on: state.broadcast.on, passes: state.broadcast.passes + 1 } };
 
     case 'TOGGLE_BACK_KEYS':
       return { ...state, backKeys: !state.backKeys, notice: undefined };

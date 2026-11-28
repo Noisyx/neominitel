@@ -14,13 +14,18 @@ import type {
   ManifestLevel,
 } from '../src/fantome/types';
 import {
-  createChannel,
   createDemodulator,
   modulate,
   readWav,
   writeWav,
   type ChannelId,
 } from '../src/modem';
+import {
+  applyStreamedChannel,
+  applyWhisperBurstWaveChannel,
+  generateProceduralDrone,
+  normalizeToMinusOneDbfs,
+} from '../src/workers/haunt';
 import {
   C0,
   cellErrorRate,
@@ -38,12 +43,13 @@ import {
   selectDisplayedScreenForVote,
 } from '../src/ui/vote-manager';
 
+// The damage helpers live in src/workers/haunt.ts (neominitel-plus task 6.1), shared with 3615 DEFI.
+export { generateProceduralDrone, normalizeToMinusOneDbfs };
+
 export const FANTOME_WAV_SAMPLE_RATE = 16_000;
 export const MAX_SEED_ATTEMPTS = 50;
 export const DEFAULT_MANIFEST_SALT = '3615fantome20120630velizyptt0001';
 
-const DRONE_DB_BELOW_MODEM = 22; // >= 20 dB below modem signal (Req 5.1)
-const NORMALIZE_PEAK_DBFS = -1; // -1 dBFS peak normalization (design.md step 5)
 const PAGE_GAP_IDLE_SEC = 0.3;
 const DEMOD_CHUNK_SAMPLES = 4096;
 
@@ -57,16 +63,6 @@ export interface VerificationOutcome {
   readonly minCodeRowAgreeOn?: number;
 }
 
-function createSeededRng(seed: number): () => number {
-  let state = seed >>> 0;
-  return (): number => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 /**
  * Computes `hex(SHA-256(salt + normalizeFantomeCode(code)))` (`fantome/design.md`).
  */
@@ -75,193 +71,6 @@ export function hashLevelCode(salt: string, code: string): string {
   return createHash('sha256')
     .update(`${salt}${normalized}`, 'utf8')
     .digest('hex');
-}
-
-/**
- * Generates a deterministic procedural low-frequency drone (sum of 3 sines in `[55, 220] Hz`
- * with slow random amplitude modulation, `22 dB` below a `0.5`-peak V.23 carrier; Req 5.1).
- */
-export function generateProceduralDrone(
-  length: number,
-  sampleRate: number,
-  seed: number,
-): Float32Array {
-  const rng = createSeededRng((seed ^ 0xfa70_3615) >>> 0);
-  const f1 = 58 + rng() * 22; // 58..80 Hz
-  const f2 = 104 + rng() * 34; // 104..138 Hz
-  const f3 = 162 + rng() * 48; // 162..210 Hz (< 220 Hz, well below 300 Hz backward band)
-  const freqs = [f1, f2, f3];
-  const lfoRates = [0.14 + rng() * 0.16, 0.19 + rng() * 0.18, 0.11 + rng() * 0.15];
-  const carrierPhases = [rng() * 2 * Math.PI, rng() * 2 * Math.PI, rng() * 2 * Math.PI];
-  const lfoPhases = [rng() * 2 * Math.PI, rng() * 2 * Math.PI, rng() * 2 * Math.PI];
-
-  const raw = new Float32Array(length);
-  let sumSq = 0;
-
-  for (let i = 0; i < length; i++) {
-    const t = i / sampleRate;
-    let sample = 0;
-    for (let k = 0; k < 3; k++) {
-      const env = 0.72 + 0.28 * Math.sin(2 * Math.PI * lfoRates[k] * t + lfoPhases[k]);
-      sample += env * Math.sin(2 * Math.PI * freqs[k] * t + carrierPhases[k]);
-    }
-    raw[i] = sample;
-    sumSq += sample * sample;
-  }
-
-  const rawRms = length > 0 ? Math.sqrt(sumSq / length) : 1;
-  // Modem peak amplitude A = 0.5 => RMS = 0.5 / sqrt(2)
-  const modemRms = 0.5 / Math.SQRT2;
-  const targetDroneRms = modemRms * Math.pow(10, -DRONE_DB_BELOW_MODEM / 20);
-  const scale = rawRms > 0 ? targetDroneRms / rawRms : 0;
-
-  for (let i = 0; i < length; i++) {
-    raw[i] *= scale;
-  }
-  return raw;
-}
-
-/**
- * Normalizes a buffer so its absolute peak equals `-1 dBFS`.
- */
-export function normalizeToMinusOneDbfs(samples: Float32Array): Float32Array {
-  let maxAbs = 0;
-  for (let i = 0; i < samples.length; i++) {
-    const a = Math.abs(samples[i]);
-    if (Number.isFinite(a) && a > maxAbs) {
-      maxAbs = a;
-    }
-  }
-  const out = new Float32Array(samples.length);
-  const targetPeak = Math.pow(10, NORMALIZE_PEAK_DBFS / 20);
-  const scale = maxAbs > 0 ? targetPeak / maxAbs : 1;
-  for (let i = 0; i < samples.length; i++) {
-    out[i] = Number.isFinite(samples[i]) ? samples[i] * scale : 0;
-  }
-  return out;
-}
-
-function applyWhisperBurstWaveChannel(
-  clean: Float32Array,
-  singlePassSamples: number,
-  gapMs: number,
-  sampleRate: number,
-  seed: number,
-  cleanEbN0Db: number,
-  burstWave: {
-    readonly cyclesPerPass: number;
-    readonly duty: number;
-    readonly burstEbN0Db: number;
-  },
-): Float32Array {
-  const chRes = createChannel({
-    sampleRate,
-    seed: seed >>> 0,
-    channel: 'forward',
-    signalAmplitude: 0.5,
-    noise: { kind: 'ebN0', db: cleanEbN0Db },
-  });
-  if (!chRes.ok) {
-    throw new Error(`createChannel failed: ${JSON.stringify(chRes.error)}`);
-  }
-  const ch = chRes.value;
-
-  // Constant-frequency interference wave across the page body, out of phase with the
-  // repetition period by +3/7 cycle so every cell lands in the clean Eb/N0 window on >= 3 passes
-  // while every single pass suffers >= 50% code-row CER. Keep the 120 ms lead-in (carrier + FF)
-  // and the inter-pass idle gap at cleanEbN0Db so adaptive init and pageEnd framing stay exact.
-  const leadCleanSamples = Math.round(0.12 * sampleRate);
-  const tailCleanSamples = Math.round((gapMs / 1000) * sampleRate);
-  const bodySamples = Math.max(
-    1,
-    singlePassSamples - leadCleanSamples - tailCleanSamples,
-  );
-  const wavePeriodSamples = bodySamples / (burstWave.cyclesPerPass + 3 / 7);
-  const phaseRng = createSeededRng((seed ^ 0x4c34_7768) >>> 0);
-  const initialPhase = phaseRng();
-
-  const chunks: Float32Array[] = [];
-  const stepSamples = Math.max(64, Math.round(0.008 * sampleRate)); // 8 ms (~1 char) resolution
-  let currentlyInBurst = false;
-
-  for (let pos = 0; pos < clean.length; pos += stepSamples) {
-    const end = Math.min(clean.length, pos + stepSamples);
-    const mid = 0.5 * (pos + end);
-    const passIdx = Math.floor(mid / singlePassSamples);
-    const offsetInPass = mid - passIdx * singlePassSamples;
-    const inPageBody =
-      offsetInPass >= leadCleanSamples &&
-      offsetInPass < singlePassSamples - tailCleanSamples;
-
-    let wantBurst = false;
-    if (inPageBody) {
-      const bodyElapsed =
-        passIdx * bodySamples + (offsetInPass - leadCleanSamples);
-      const rawPhase = initialPhase + bodyElapsed / wavePeriodSamples;
-      const fracPhase = rawPhase - Math.floor(rawPhase);
-      wantBurst = fracPhase < burstWave.duty;
-    }
-
-    if (wantBurst !== currentlyInBurst) {
-      ch.setParams({
-        noise: {
-          kind: 'ebN0',
-          db: wantBurst ? burstWave.burstEbN0Db : cleanEbN0Db,
-        },
-      });
-      currentlyInBurst = wantBurst;
-    }
-    chunks.push(ch.process(clean.subarray(pos, end)));
-  }
-  chunks.push(ch.flush());
-
-  const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
-  const out = new Float32Array(totalLen);
-  let offset = 0;
-  for (const c of chunks) {
-    out.set(c, offset);
-    offset += c.length;
-  }
-  return out;
-}
-
-function applyStreamedChannel(
-  clean: Float32Array,
-  sampleRate: number,
-  seed: number,
-  options: { ebN0Db?: number; offsetHz?: number },
-): Float32Array {
-  const chRes = createChannel({
-    sampleRate,
-    seed: seed >>> 0,
-    channel: 'forward',
-    signalAmplitude: 0.5,
-    noise:
-      options.ebN0Db !== undefined
-        ? { kind: 'ebN0', db: options.ebN0Db }
-        : undefined,
-    offsetHz: options.offsetHz ?? 0,
-  });
-  if (!chRes.ok) {
-    throw new Error(`createChannel failed: ${JSON.stringify(chRes.error)}`);
-  }
-  const ch = chRes.value;
-  const chunks: Float32Array[] = [];
-  for (let pos = 0; pos < clean.length; pos += DEMOD_CHUNK_SAMPLES) {
-    chunks.push(
-      ch.process(clean.subarray(pos, Math.min(clean.length, pos + DEMOD_CHUNK_SAMPLES))),
-    );
-  }
-  chunks.push(ch.flush());
-
-  const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
-  const out = new Float32Array(totalLen);
-  let offset = 0;
-  for (const c of chunks) {
-    out.set(c, offset);
-    offset += c.length;
-  }
-  return out;
 }
 
 /**

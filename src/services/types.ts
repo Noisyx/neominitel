@@ -2,7 +2,10 @@ import type { FunctionKey } from '../videotex';
 
 export type { FunctionKey };
 
-export type ServiceId = 'SOMMAIRE' | 'MATHS' | 'FANTOME' | 'LIBRE';
+export type ServiceId = 'SOMMAIRE' | 'MATHS' | 'FANTOME' | 'LIBRE' | 'GALERIE' | 'DEFI';
+
+/** Ids of the FANTOME hauntings a challenge can use (neominitel-plus). */
+export type HauntingName = 'parasites' | 'desaccord' | 'murmure' | 'retour';
 
 export interface ServiceInput {
   kind: 'key';
@@ -31,6 +34,16 @@ export interface ServiceOutput {
   testPattern?: { frames: number };
   /** 3615 FANTOME: stream and decode this WAV path instead of `bytes` (simulator off). */
   playWav?: string;
+  /**
+   * 3615 DEFI (neominitel-plus): the worker synthesizes this page with a FANTOME haunting and
+   * streams it like `playWav` (simulator off). `decoyBytes` go on the forward channel for `retour`.
+   */
+  playHaunted?: {
+    readonly bytes: Uint8Array;
+    readonly haunting: HauntingName;
+    readonly seed: number;
+    readonly decoyBytes?: Uint8Array;
+  };
   /** 3615 FANTOME: optional direct WAV link so the player can play it from another device. */
   downloadWav?: {
     readonly url: string;
