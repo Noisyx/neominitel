@@ -82,8 +82,10 @@ function bitDigits(bits: readonly number[], cells: number, fg: number): Segment 
 const BITS_1101001 = [1, 1, 0, 1, 0, 0, 1];
 const HIGH_TONE_OF_1101001 = BITS_1101001.map((b) => 1 - b);
 
-// 'A' = 0x41: start 0, data bits LSB first 1000001, even parity 0, stop 1.
+// 'A' = 0x41: start 0, data bits LSB first 1000001, even parity 0, stop 1. Drawn like page 1, as
+// frequency: top line = 2100 Hz = bit 0, bottom line = 1300 Hz = bit 1.
 const LETTER_A_LINE_BITS = [0, 1, 0, 0, 0, 0, 0, 1, 0, 1];
+const HIGH_TONE_OF_LETTER_A = LETTER_A_LINE_BITS.map((b) => 1 - b);
 
 export const MATHS_COURS_FSK_PAGE: PageSource = {
   id: 'maths/cours-fsk',
@@ -113,8 +115,8 @@ export const MATHS_COURS_FSK_PAGE: PageSource = {
       ],
     },
     // Diagram rows 9-10 (cols 3-30): frequency of the bits 1101001, labelled on the right.
-    { row: 9, col: 32, segments: [{ text: '2100 Hz', fg: COLOURS.CYAN }] },
-    { row: 10, col: 32, segments: [{ text: '1300 Hz', fg: COLOURS.GREEN }] },
+    { row: 9, col: 32, segments: [{ text: '0 aigu', fg: COLOURS.CYAN }] },
+    { row: 10, col: 32, segments: [{ text: '1 grave', fg: COLOURS.GREEN }] },
     { row: 11, col: 3, segments: [bitDigits(BITS_1101001, 4, COLOURS.WHITE)] },
     { row: 13, col: 2, segments: [{ text: 'Le ton change sans saut de phase :', fg: COLOURS.WHITE }] },
     { row: 14, col: 2, segments: [{ text: 'pas de clic, un sifflement continu.', fg: COLOURS.WHITE }] },
@@ -166,8 +168,8 @@ export const MATHS_COURS_TRAME_PAGE: PageSource = {
     { row: 5, col: 2, segments: [{ text: '       faible en tête', fg: COLOURS.WHITE }] },
     { row: 7, col: 2, segments: [{ text: 'Exemple : la lettre A = 1000001', fg: COLOURS.CYAN }] },
     // Diagram rows 9-10 (cols 3-32): the 10 line bits of A, labelled on the right.
-    { row: 9, col: 34, segments: [{ text: '1 mark', fg: COLOURS.YELLOW }] },
-    { row: 10, col: 34, segments: [{ text: '0 space', fg: COLOURS.YELLOW }] },
+    { row: 9, col: 34, segments: [{ text: '0 aigu', fg: COLOURS.YELLOW }] },
+    { row: 10, col: 34, segments: [{ text: '1 grave', fg: COLOURS.YELLOW }] },
     {
       row: 11,
       col: 3,
@@ -200,7 +202,7 @@ export const MATHS_COURS_TRAME_PAGE: PageSource = {
       col: 3,
       fg: COLOURS.YELLOW,
       bg: COLOURS.BLACK,
-      bitmap: levelsBitmap(LETTER_A_LINE_BITS, 6, 6),
+      bitmap: levelsBitmap(HIGH_TONE_OF_LETTER_A, 6, 6),
     },
   ],
 };
