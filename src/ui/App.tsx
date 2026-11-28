@@ -4,6 +4,7 @@ import {
   useMemo,
   useReducer,
   useRef,
+  useState,
   type DragEvent,
   type ReactElement,
 } from 'react';
@@ -12,6 +13,7 @@ import {
   type ActiveMicCapture,
 } from '../audio/capture';
 import { createGaplessPlayer, type GaplessPlayer } from '../audio/playback';
+import { audioFileToWav } from '../audio/decode-any';
 import { ANSWER_TONE_HZ, CHANNELS, FRAME } from '../modem';
 import {
   ALL_SERVICE_IDS,
@@ -27,18 +29,28 @@ import {
 } from '../services';
 import { encodeKey, type FunctionKey } from '../videotex';
 import { backwardBytesForChar } from '../workers/back-keys';
-import type {
-  FromWorker,
-  SimParams,
-  TimedEvent,
-  ToWorker,
+import {
+  POSTCARD_SAMPLE_RATE,
+  type FromWorker,
+  type SimParams,
+  type TimedEvent,
+  type ToWorker,
 } from '../workers/protocol';
+import { BROADCAST_GAP_MS, shouldRepeatBroadcast, type BroadcastContext } from './broadcast';
+import { BroadcastPanel, siteAddress } from './screens/BroadcastPanel';
+import {
+  browserCanShareFiles,
+  PostcardBar,
+  postcardFileName,
+  type PostcardFile,
+} from './screens/PostcardBar';
 import {
   activeInputSpec,
   createInitialUiState,
   executeModeSwitch,
   NO_CARRIER_TIMEOUT_MS,
   resolvePublicAssetUrl,
+  streamedOutputKey,
   uiReducer,
   type UiState,
 } from './app-state';
@@ -65,7 +77,9 @@ import {
 import { SimControls } from './screens/SimControls';
 import { StartScreen } from './screens/StartScreen';
 import { LibreEditor } from './screens/LibreEditor';
-import { LIBRE_PAGE_ID, decodeShareFragment } from '../services/libre-editor';
+import { LIBRE_PAGE_ID } from '../services/libre-editor';
+import { readShareFragment, type SharedChallenge, type SharePayload } from '../services/share-codec';
+import { routerForChallenge, routerForSharedPayload } from './shared-entry';
 import {
   FunctionKeys,
   mapKeyboardEventToMinitel,
@@ -77,6 +91,17 @@ import {
   getActiveVoteProgression,
   getActiveVoteSummary,
 } from './vote-manager';
+
+function downloadBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
 
 export function App(): ReactElement {
   const standbyScreen = useMemo(
@@ -109,6 +134,43 @@ export function App(): ReactElement {
   );
   const txIdRef = useRef<number>(0);
   const hudBufferRef = useRef<HudSignalBuffer>(createHudSignalBuffer());
+  // neominitel-plus: sound postcard of the page on screen.
+  const [postcard, setPostcard] = useState<PostcardFile | null>(null);
+  const [postcardPreparing, setPostcardPreparing] = useState<boolean>(false);
+  const postcardPendingRef = useRef<{ pageId: string; bytes: Uint8Array } | null>(null);
+  // True while the LIBRE author tries a challenge in 3615 DEFI (the editor stays mounted).
+  const [libreTrying, setLibreTrying] = useState<boolean>(false);
+  useEffect(() => {
+    const id = state.router?.activeServiceId;
+    if (libreTrying && id !== 'LIBRE' && id !== 'DEFI') setLibreTrying(false);
+  }, [libreTrying, state.router?.activeServiceId]);
+  const canShareFiles = useMemo(() => browserCanShareFiles(), []);
+  // neominitel-plus: payload of the share link in the address, read once (and on hashchange).
+  const sharedEntryRef = useRef<Promise<SharePayload | null> | null>(null);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const read = (): void => {
+      sharedEntryRef.current = readShareFragment(window.location.hash);
+    };
+    read();
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, []);
+  const siteUrl = useMemo(
+    () => (typeof window !== 'undefined' ? siteAddress(window.location.href) : ''),
+    [],
+  );
+  // neominitel-plus 2: broadcast loop (the repeat action is set once the key handler exists).
+  const broadcastRepeatRef = useRef<(() => void) | null>(null);
+  const broadcastContext = useCallback(
+    (): BroadcastContext => ({
+      on: stateRef.current.broadcast.on,
+      mode: stateRef.current.mode,
+      session: stateRef.current.session,
+      currentTxId: txIdRef.current,
+    }),
+    [],
+  );
 
   const postToWorker = useCallback(
     (msg: ToWorker, transfer?: Transferable[]): void => {
@@ -166,6 +228,14 @@ export function App(): ReactElement {
                 worker.postMessage({ t: 'ackBlock', id: endedId } satisfies ToWorker);
                 if (isFinalBlock && stateRef.current.mode === 'Fichier') {
                   dispatch({ type: 'FILE_REALTIME_ENDED' });
+                }
+                // neominitel-plus 2: broadcast loop, next pass after the gap.
+                if (shouldRepeatBroadcast(broadcastContext(), endedId, isFinalBlock)) {
+                  window.setTimeout(() => {
+                    if (shouldRepeatBroadcast(broadcastContext(), endedId, true)) {
+                      broadcastRepeatRef.current?.();
+                    }
+                  }, BROADCAST_GAP_MS);
                 }
               }
             },
@@ -245,15 +315,19 @@ export function App(): ReactElement {
         }
 
         case 'wavExport': {
+          const blob = new Blob([msg.data], { type: 'audio/wav' });
+          if (msg.purpose === 'postcard') {
+            // neominitel-plus 1.2: keep the file; sharing needs a new click (user gesture).
+            const pending = postcardPendingRef.current;
+            postcardPendingRef.current = null;
+            setPostcardPreparing(false);
+            if (pending !== null) {
+              setPostcard({ ...pending, fileName: postcardFileName(pending.pageId), blob });
+            }
+            break;
+          }
           // 3615 LIBRE: download the WAV built by the worker.
-          const url = URL.createObjectURL(new Blob([msg.data], { type: 'audio/wav' }));
-          const link = document.createElement('a');
-          link.href = url;
-          link.download = 'neominitel-libre.wav';
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 10_000);
+          downloadBlob(blob, 'neominitel-libre.wav');
           break;
         }
       }
@@ -275,7 +349,7 @@ export function App(): ReactElement {
     workerRef.current = worker;
     workerInitializedRef.current = false;
     return worker;
-  }, [standbyScreen, stopAllPipelines]);
+  }, [broadcastContext, standbyScreen, stopAllPipelines]);
 
   useEffect(() => {
     playerRef.current = createGaplessPlayer(stateRef.current.muted);
@@ -502,7 +576,16 @@ export function App(): ReactElement {
           if (stateRef.current.mode !== 'Fichier') {
             return;
           }
-          const bytes = new Uint8Array(arrayBuffer);
+          // neominitel-plus 1.3: voice notes and other audio files become a mono WAV first.
+          const converted = await audioFileToWav(new Uint8Array(arrayBuffer));
+          if (stateRef.current.mode !== 'Fichier') {
+            return;
+          }
+          if (!converted.ok) {
+            dispatch({ type: 'FILE_ERROR', fileName: file.name, message: converted.message });
+            return;
+          }
+          const bytes = converted.wav;
           loadedWavRef.current = { name: file.name, bytes };
           await runWavBufferDecode(file.name, bytes, wantRealtime);
         } catch {
@@ -577,6 +660,24 @@ export function App(): ReactElement {
 
       const nextId = txIdRef.current + 1;
       txIdRef.current = nextId;
+
+      if (output.playHaunted) {
+        // 3615 DEFI: the worker haunts the page and streams it like a FANTOME level file.
+        lastStreamWasWavRef.current = true;
+        postToWorker({ t: 'stopTransmit' });
+        postToWorker({ t: 'setThreshold', mode: stateRef.current.threshold });
+        postToWorker({ t: 'setRxChannel', channel: stateRef.current.rxChannel });
+        const h = output.playHaunted;
+        postToWorker({
+          t: 'transmitHaunted',
+          id: nextId,
+          bytes: h.bytes.slice(),
+          haunting: h.haunting,
+          seed: h.seed,
+          ...(h.decoyBytes ? { decoyBytes: h.decoyBytes.slice() } : {}),
+        });
+        return;
+      }
 
       if (output.playWav) {
         try {
@@ -658,17 +759,13 @@ export function App(): ReactElement {
       playerRef.current?.setMuted(false);
     }
     playerRef.current?.unlockFromGesture();
-    // 3615 LIBRE share link (#libre=...): the session opens on the shared page instead of SOMMAIRE.
-    const shared = typeof window !== 'undefined' ? decodeShareFragment(window.location.hash) : null;
-    if (shared) {
-      const [libreState] = getServiceById('LIBRE').init();
-      const output: ServiceOutput = { pageId: LIBRE_PAGE_ID, bytes: shared };
-      dispatch({
-        type: 'BEGIN_SESSION',
-        router: { activeServiceId: 'LIBRE', serviceState: libreState, lastOutput: output, inputBuffer: '' },
-        unmuteSpeaker: isServerMode,
-      });
-      await transmitServiceOutput(output, true);
+    // Share links (neominitel-plus): the session opens on the shared page (3615 LIBRE), gallery
+    // (3615 GALERIE) or challenge (3615 DEFI) instead of SOMMAIRE.
+    const shared = await (sharedEntryRef.current ?? Promise.resolve(null));
+    const sharedRouter = shared ? routerForSharedPayload(shared) : null;
+    if (sharedRouter) {
+      dispatch({ type: 'BEGIN_SESSION', router: sharedRouter, unmuteSpeaker: isServerMode });
+      await transmitServiceOutput(sharedRouter.lastOutput, true);
       return;
     }
     const { state: nextRouter, effect } = connectRouter();
@@ -686,11 +783,30 @@ export function App(): ReactElement {
   const handleLibreSend = useCallback(
     (bytes: Uint8Array): void => {
       const current = stateRef.current.router;
-      if (!current || current.activeServiceId !== 'LIBRE') return;
+      if (!current || (current.activeServiceId !== 'LIBRE' && current.activeServiceId !== 'DEFI')) return;
       playerRef.current?.unlockFromGesture();
       const output: ServiceOutput = { pageId: LIBRE_PAGE_ID, bytes };
-      dispatch({ type: 'UPDATE_ROUTER_FOR_TRANSMIT', router: { ...current, lastOutput: output } });
+      // From a challenge being tried (3615 DEFI), sending the page goes back to 3615 LIBRE.
+      const base: RouterState =
+        current.activeServiceId === 'LIBRE'
+          ? current
+          : { activeServiceId: 'LIBRE', serviceState: getServiceById('LIBRE').init()[0], lastOutput: output, inputBuffer: '' };
+      dispatch({ type: 'UPDATE_ROUTER_FOR_TRANSMIT', router: { ...base, lastOutput: output } });
       void transmitServiceOutput(output, false);
+    },
+    [transmitServiceOutput],
+  );
+
+  // neominitel-plus 4.6: the author tries the challenge in 3615 DEFI on this device.
+  const handleTryChallenge = useCallback(
+    (challenge: SharedChallenge): void => {
+      const current = stateRef.current;
+      if (!current.router || (current.router.activeServiceId !== 'LIBRE' && current.router.activeServiceId !== 'DEFI')) return;
+      playerRef.current?.unlockFromGesture();
+      setLibreTrying(true);
+      const router = routerForChallenge(challenge);
+      dispatch({ type: 'UPDATE_ROUTER_FOR_TRANSMIT', router });
+      void transmitServiceOutput(router.lastOutput, false);
     },
     [transmitServiceOutput],
   );
@@ -703,6 +819,39 @@ export function App(): ReactElement {
     },
     [postToWorker, spawnLineWorker],
   );
+
+  // neominitel-plus 1: postcard of the page on screen (16 kHz WAV built by the worker).
+  const handlePreparePostcard = useCallback((): void => {
+    const out = stateRef.current.router?.lastOutput;
+    if (!out || streamedOutputKey(out) !== undefined) return;
+    const worker = workerRef.current ?? spawnLineWorker();
+    if (!worker) return;
+    postcardPendingRef.current = { pageId: out.pageId, bytes: out.bytes.slice() };
+    setPostcardPreparing(true);
+    postToWorker({
+      t: 'exportWav',
+      id: txIdRef.current,
+      bytes: out.bytes.slice(),
+      sampleRate: POSTCARD_SAMPLE_RATE,
+      purpose: 'postcard',
+    });
+  }, [postToWorker, spawnLineWorker]);
+
+  const handleSharePostcard = useCallback((): void => {
+    if (!postcard) return;
+    const file = new File([postcard.blob], postcard.fileName, { type: 'audio/wav' });
+    void navigator
+      .share({
+        files: [file],
+        title: 'NeoMinitel',
+        text: 'Une page Minitel en son : ouvrez ce fichier sur NeoMinitel (mode Fichier).',
+      })
+      .catch(() => undefined);
+  }, [postcard]);
+
+  const handleDownloadPostcard = useCallback((): void => {
+    if (postcard) downloadBlob(postcard.blob, postcard.fileName);
+  }, [postcard]);
 
   const applyRouterOutcome = useCallback(
     (nextRouter: RouterState | null, effect: RouterEffect): void => {
@@ -810,6 +959,25 @@ export function App(): ReactElement {
       }
     };
   }, [applyRouterOutcome, handleFunctionKey]);
+
+  // neominitel-plus 2: a broadcast pass is a Répétition (byte-identical bytes, property A2).
+  useEffect(() => {
+    broadcastRepeatRef.current = (): void => {
+      dispatch({ type: 'BROADCAST_PASS' });
+      handleFunctionKey('Repetition');
+    };
+  }, [handleFunctionKey]);
+
+  const handleToggleBroadcast = useCallback((): void => {
+    const current = stateRef.current;
+    const turningOn = !current.broadcast.on;
+    dispatch({ type: 'TOGGLE_BROADCAST' });
+    stateRef.current = { ...current, broadcast: { ...current.broadcast, on: turningOn } };
+    // Turned on while the page is already on screen: start the loop now.
+    if (turningOn && current.mode === 'Serveur' && current.session === 'online' && current.pageComplete) {
+      broadcastRepeatRef.current?.();
+    }
+  }, []);
 
   // Backward keyboard, server side: listen on the microphone while the toggle is on in Serveur.
   useEffect(() => {
@@ -1086,6 +1254,11 @@ export function App(): ReactElement {
 
   const isInteractiveServiceMode =
     state.mode === 'Seul' || state.mode === 'Serveur';
+  // The LIBRE editor stays open (and keeps its drawing) while its author tries a challenge.
+  const showLibreEditor =
+    state.session !== 'start' &&
+    (state.router?.activeServiceId === 'LIBRE' ||
+      (libreTrying && state.router?.activeServiceId === 'DEFI'));
   const showFileDropOverlay =
     state.mode === 'Fichier' &&
     (state.file.status === 'idle' || state.file.status === 'error');
@@ -1172,12 +1345,7 @@ export function App(): ReactElement {
       <main className="nm-stage">
         <div
           className="nm-workspace"
-          data-hud-open={
-            state.hudVisible ||
-            (state.router?.activeServiceId === 'LIBRE' && state.session !== 'start')
-              ? 'true'
-              : 'false'
-          }
+          data-hud-open={state.hudVisible || showLibreEditor ? 'true' : 'false'}
         >
           <MinitelShell
             online={state.session === 'online'}
@@ -1283,6 +1451,15 @@ export function App(): ReactElement {
                   </div>
                 )}
 
+                {state.mode === 'Serveur' && state.session !== 'start' && (
+                  <BroadcastPanel
+                    on={state.broadcast.on}
+                    passes={state.broadcast.passes}
+                    siteUrl={siteUrl}
+                    onToggle={handleToggleBroadcast}
+                  />
+                )}
+
                 {isInteractiveServiceMode &&
                   state.session === 'online' &&
                   state.router?.lastOutput.downloadWav && (
@@ -1316,6 +1493,23 @@ export function App(): ReactElement {
                         </a>
                       </div>
                     </div>
+                  )}
+
+                {isInteractiveServiceMode &&
+                  state.session === 'online' &&
+                  state.pageComplete &&
+                  state.router &&
+                  streamedOutputKey(state.router.lastOutput) === undefined &&
+                  state.router.lastOutput.bytes.length > 1 && (
+                    <PostcardBar
+                      pageBytes={state.router.lastOutput.bytes}
+                      postcard={postcard}
+                      preparing={postcardPreparing}
+                      canShareFiles={canShareFiles}
+                      onPrepare={handlePreparePostcard}
+                      onShare={handleSharePostcard}
+                      onDownload={handleDownloadPostcard}
+                    />
                   )}
 
                 {isInteractiveServiceMode &&
@@ -1409,17 +1603,15 @@ export function App(): ReactElement {
             </div>
           </MinitelShell>
 
-          {((state.router?.activeServiceId === 'LIBRE' &&
-            state.session !== 'start') ||
-            state.hudVisible) && (
+          {(showLibreEditor || state.hudVisible) && (
             <div className="nm-side-column">
-              {state.router?.activeServiceId === 'LIBRE' &&
-                state.session !== 'start' && (
-                  <LibreEditor
-                    onSend={handleLibreSend}
-                    onExportWav={handleLibreExportWav}
-                  />
-                )}
+              {showLibreEditor && (
+                <LibreEditor
+                  onSend={handleLibreSend}
+                  onExportWav={handleLibreExportWav}
+                  onTryChallenge={handleTryChallenge}
+                />
+              )}
 
               {state.hudVisible && (
                 <MathHud
@@ -1459,7 +1651,7 @@ export function App(): ReactElement {
                         canReplay={
                           state.session !== 'start' && state.router !== null
                         }
-                        disabled={state.router?.lastOutput.playWav !== undefined}
+                        disabled={state.router ? streamedOutputKey(state.router.lastOutput) !== undefined : false}
                         onChangeSim={handleChangeSim}
                         onReplaySeeded={handleReplaySeeded}
                       />
