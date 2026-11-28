@@ -32,6 +32,7 @@ Order: postcard, broadcast, gallery, challenges. Each task ends with tests, type
   - [x] 6.3 3615 DEFI service, pages, `buildChallenge`, obfuscation; P5.
   - [x] 6.4 LIBRE challenge form (create, try, share).
   - [x] 6.5 Property test P7.
+  - [x] 6.6 Murmure for player pages: whispered letters (`murmurePasses`), measurement, property test P8.
   - _Requirements: 4.1-4.6_
 - [x] 7. Browser QA and docs `[MVP]`
   - Headless QA of the four features; README section; `docs/demo-checklist.md` lines for the manual checks.

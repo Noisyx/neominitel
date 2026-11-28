@@ -3,7 +3,8 @@
 // byte-identical; 3615 DEFI uses them in the worker to haunt a player's page.
 import type { LevelDamage } from '../fantome/types';
 import { createChannel, modulate, writeWav } from '../modem';
-import type { HauntingName } from '../services/types';
+import { DEFI_KEY_PREFIX, type HauntingName } from '../services/types';
+import { C0 } from '../videotex';
 
 const DRONE_DB_BELOW_MODEM = 22; // >= 20 dB below modem signal (Req 5.1)
 const NORMALIZE_PEAK_DBFS = -1; // -1 dBFS peak normalization (design.md step 5)
@@ -223,6 +224,119 @@ export const HAUNT_DAMAGES = {
   retour: { kind: 'backward', decoyPage: 'defi/leurre', ebN0Db: 18 },
 } as const satisfies Record<HauntingName, LevelDamage>;
 
+/** Residues mod 7 at which a letter is whispered wrong: every run of >= 3 consecutive residues meets it. */
+const MURMURE_WRONG_RESIDUES = new Set([0, 2, 4]);
+
+/** One run of the secret word in the page bytes: `count` letters printed by `letter`. */
+export interface LetterSpan {
+  /** Offset and length of the bytes that print the run (a letter, SS2 + 2 bytes, or REP + count). */
+  readonly start: number;
+  readonly length: number;
+  /** Bytes that print one letter of the run (1 byte, or SS2 + diacritic + base). */
+  readonly letter: readonly number[];
+  readonly count: number;
+}
+
+/** Letter runs of the secret word in a challenge page (right after `CLEF : `). */
+export function keyWordLetterSpans(bytes: Uint8Array): LetterSpan[] {
+  const prefix = Array.from(DEFI_KEY_PREFIX, (c) => c.charCodeAt(0));
+  let at = -1;
+  for (let i = 0; i + prefix.length <= bytes.length && at < 0; i++) {
+    if (prefix.every((b, k) => bytes[i + k] === b)) at = i + prefix.length;
+  }
+  const spans: LetterSpan[] = [];
+  if (at < 0) return spans;
+  // The robust encoder re-positions the cursor (US row col) and repeats the colour (ESC x) every
+  // few characters: skip those inside the key row, stop at a US to another row.
+  let keyRow = -1;
+  for (let j = at - prefix.length - 1; j >= 0; j--) {
+    if (bytes[j] === C0.US && j + 2 < bytes.length) {
+      keyRow = bytes[j + 1];
+      break;
+    }
+  }
+  let i = at;
+  while (i < bytes.length) {
+    const b = bytes[i];
+    if (b === C0.US && i + 2 < bytes.length && bytes[i + 1] === keyRow) {
+      i += 3;
+    } else if (b === C0.ESC && i + 1 < bytes.length) {
+      i += 2;
+    } else if (b === C0.SS2 && i + 2 < bytes.length) {
+      spans.push({ start: i, length: 3, letter: [b, bytes[i + 1], bytes[i + 2]], count: 1 });
+      i += 3;
+    } else if (b > 0x20 && b < 0x7f) {
+      spans.push({ start: i, length: 1, letter: [b], count: 1 });
+      i += 1;
+    } else if (b === C0.REP && i + 1 < bytes.length && spans.length > 0) {
+      // REP n repeats the last printed letter n times.
+      spans.push({ start: i, length: 2, letter: spans[spans.length - 1].letter, count: bytes[i + 1] - 0x40 });
+      i += 2;
+    } else {
+      break; // a space or another control code ends the word
+    }
+  }
+  return spans;
+}
+
+function wrongLetter(original: number, rng: () => number): number {
+  const lower = original >= 0x61 && original <= 0x7a;
+  const base = lower ? 0x61 : 0x41;
+  const isLetter = (original | 0x20) >= 0x61 && (original | 0x20) <= 0x7a;
+  for (;;) {
+    const c = base + Math.floor(rng() * 26);
+    if (!isLetter || (c | 0x20) !== (original | 0x20)) return c;
+  }
+}
+
+/**
+ * The `repeats` passes of a Murmure challenge. In pass p, letter i of the word is replaced by
+ * another letter when (i + p) mod 7 is 0, 2 or 4: each letter is wrong in 3 passes of 7 (the
+ * majority of the 7 passes is right), and every pass of a word of 3 letters or more has a wrong
+ * letter (one pass alone is never right). Nothing else of the page changes (a REP inside the word
+ * is written out letter by letter). Deterministic for a seed.
+ */
+export function murmurePasses(bytes: Uint8Array, seed: number, repeats: number): Uint8Array[] {
+  const spans = keyWordLetterSpans(bytes);
+  const rng = createSeededRng((seed ^ 0x6d75_726d) >>> 0);
+  const passes: Uint8Array[] = [];
+  for (let p = 0; p < repeats; p++) {
+    const out: number[] = [];
+    let next = 0;
+    let letterIndex = 0;
+    let anyWrong = false;
+    const runs: number[][] = [];
+    let prevWrong = false;
+    for (const s of spans) {
+      const isRep = bytes[s.start] === C0.REP;
+      const run: number[] = [];
+      let wrong = false;
+      for (let k = 0; k < s.count; k++, letterIndex++) {
+        if (MURMURE_WRONG_RESIDUES.has((letterIndex + p) % 7)) {
+          // An accented letter is replaced by a plain one (still one cell on screen).
+          run.push(wrongLetter(s.letter[s.letter.length - 1], rng));
+          wrong = true;
+        } else {
+          run.push(...s.letter);
+        }
+      }
+      anyWrong ||= wrong;
+      // Untouched runs keep their original bytes, except a REP after a wrong letter (it would
+      // repeat the wrong letter): it is written out.
+      runs.push(wrong || (isRep && prevWrong) ? run : Array.from(bytes.subarray(s.start, s.start + s.length)));
+      prevWrong = wrong || (isRep && prevWrong);
+    }
+    spans.forEach((s, r) => {
+      for (; next < s.start; next++) out.push(bytes[next]);
+      out.push(...runs[r]);
+      next = s.start + s.length;
+    });
+    for (; next < bytes.length; next++) out.push(bytes[next]);
+    passes.push(anyWrong ? Uint8Array.from(out) : bytes.slice());
+  }
+  return passes;
+}
+
 export interface HauntRequest {
   readonly bytes: Uint8Array;
   readonly haunting: HauntingName;
@@ -258,11 +372,18 @@ export function synthesizeHaunting(req: HauntRequest): Float32Array {
       break;
     }
     case 'murmure': {
+      // Challenges: the ghost whispers wrong letters of the word (murmurePasses), so one pass is
+      // never right and the majority of the 7 passes always is. Same repeats, gap and noise as L4;
+      // the L4 burst wave is not used (it depends on the L4 page and on a verified seed).
       const d = HAUNT_DAMAGES.murmure;
-      const single = mustModulate(req.bytes, fs, 'forward', d.gapMs);
-      const repeated = new Float32Array(single.length * d.repeats);
-      for (let r = 0; r < d.repeats; r++) repeated.set(single, r * single.length);
-      damaged = applyWhisperBurstWaveChannel(repeated, single.length, d.gapMs, fs, seed, d.ebN0Db, d.burstWave);
+      const mods = murmurePasses(req.bytes, seed, d.repeats).map((b) => mustModulate(b, fs, 'forward', d.gapMs));
+      const all = new Float32Array(mods.reduce((n, m) => n + m.length, 0));
+      let o = 0;
+      for (const m of mods) {
+        all.set(m, o);
+        o += m.length;
+      }
+      damaged = applyStreamedChannel(all, fs, seed, { ebN0Db: d.ebN0Db });
       break;
     }
     case 'retour': {

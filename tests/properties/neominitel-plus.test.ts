@@ -43,7 +43,7 @@ import {
 } from '../../src/services/defi';
 import { createLineEngine } from '../../src/workers/line-engine';
 import { POSTCARD_SAMPLE_RATE, type TimedEvent } from '../../src/workers/protocol';
-import { HAUNT_DAMAGES, synthesizeHaunting, synthesizeHauntingWav } from '../../src/workers/haunt';
+import { HAUNT_DAMAGES, murmurePasses, synthesizeHaunting, synthesizeHauntingWav } from '../../src/workers/haunt';
 import { createInitialUiState, uiReducer } from '../../src/ui/app-state';
 import { BROADCAST_GAP_MS, shouldRepeatBroadcast, type BroadcastContext } from '../../src/ui/broadcast';
 import { addToGallery, GALLERY_STORAGE_KEY, readGallery, removeFromGallery } from '../../src/ui/gallery-store';
@@ -519,14 +519,45 @@ describe('neominitel-plus task 6: FANTOME challenges', () => {
     }
   });
 
-  it('P7 hauntings need their feature: on two sample pages the key row is exact with the feature on, not with it off (desaccord, retour)', () => {
+  it('P8 murmure passes: each letter of the word is wrong in exactly 3 of 7 passes, every pass has a wrong letter, nothing else changes', () => {
+    fc.assert(
+      fc.property(wordArb, fc.integer({ min: 1, max: 24 }), fc.integer({ min: 0, max: 0xffffffff }), (word, codeRow, seed) => {
+        const res = buildChallenge({ title: 'T', word, hint: '', codeRow, haunting: 2, draft: createBlankDraft(), salt, seed });
+        expect(res.ok).toBe(true);
+        if (!res.ok) return;
+        const ref = rowToText(decodeBytes(res.challenge.bytes), codeRow);
+        const passes = murmurePasses(res.challenge.bytes, seed, 7).map((b) => decodeBytes(b));
+        const n = Array.from(word).length;
+        const start = keyLineText('').length + 1; // first word column (key line at column 1)
+        const wrongCount = new Array<number>(n).fill(0);
+        for (const screen of passes) {
+          const row = rowToText(screen, codeRow);
+          let wrongInPass = 0;
+          for (let c = 0; c < 40; c++) {
+            const inWord = c >= start - 1 && c < start - 1 + n;
+            if (!inWord) expect(row[c], `col ${c}`).toBe(ref[c]);
+            else if (row[c] !== ref[c]) {
+              wrongCount[c - start + 1]++;
+              wrongInPass++;
+            }
+          }
+          expect(wrongInPass).toBeGreaterThan(0);
+          for (let r = 0; r < 25; r++) if (r !== codeRow) expect(rowToText(screen, r)).toBe(rowToText(decodeBytes(res.challenge.bytes), r));
+        }
+        expect(wrongCount.every((k) => k === 3)).toBe(true);
+        expect(murmurePasses(res.challenge.bytes, seed, 7).map((b) => Array.from(b))).toEqual(murmurePasses(res.challenge.bytes, seed, 7).map((b) => Array.from(b)));
+      }),
+      { numRuns: 60, seed: 2026_1210 },
+    );
+  });
+
+  it('P7 hauntings need their feature: on two sample pages the key row is exact with the feature on, not with it off (desaccord, murmure, retour)', () => {
     let drawing = setTextLines(createBlankDraft(), [{ row: 2, text: ' MON DEFI HANTE', fg: 6 }]);
     for (let x = 0; x < 80; x += 2) for (let y = 12; y < 40; y += 3) drawing = setBlock(drawing, x, y + (x % 6), true, 1 + (x % 7));
     const drafts = [setTextLines(createBlankDraft(), [{ row: 3, text: 'Une page presque vide', fg: 7 }]), drawing];
     const modes: Record<string, { on: Parameters<typeof decodeWavWithAppPipeline>[1]; off: Parameters<typeof decodeWavWithAppPipeline>[1] }> = {
       desaccord: { on: { channel: 'forward', threshold: 'adaptive', voteOn: true }, off: { channel: 'forward', threshold: 'fixed', voteOn: true } },
-      // `murmure` is not asserted: its burst wave is calibrated on the L4 page, and on player pages
-      // the vote recovers the key row only for some seeds (docs/calibration.md, prototypes/defi-hauntings.ts).
+      murmure: { on: { channel: 'forward', threshold: 'adaptive', voteOn: true }, off: { channel: 'forward', threshold: 'adaptive', voteOn: false } },
       retour: { on: { channel: 'backward', threshold: 'adaptive', voteOn: true }, off: { channel: 'forward', threshold: 'adaptive', voteOn: true } },
     };
     const word = 'Ectoplasme';

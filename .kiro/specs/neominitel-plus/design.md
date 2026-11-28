@@ -81,7 +81,7 @@ The damage helpers of `scripts/generate-transmissions.ts` (seeded RNG, drone, �
 |---|---|---|---|---|
 | 0 | `parasites` | Parasites | noise, Eb/N0 13.5 dB | parity (read through) |
 | 1 | `desaccord` | Radio désaccordée | +380 Hz, Eb/N0 18 dB | *Accord auto* |
-| 2 | `murmure` | Murmure | 7 passes, gap 800 ms, Eb/N0 18 dB, burst wave 8 cycles, duty 0.33, 3.5 dB | *Vote* |
+| 2 | `murmure` | Murmure | 7 passes, gap 800 ms, Eb/N0 18 dB (L4); instead of the L4 burst wave, letter i of the word is replaced in pass p when (i + p) mod 7 ∈ {0, 2, 4} (`murmurePasses`) | *Vote* |
 | 3 | `retour` | Voix du retour | page on the backward channel + decoy on the forward channel, Eb/N0 18 dB | *Écoute voie retour* |
 
 `synthesizeHaunting({ bytes, haunting, seed, decoyBytes? })` returns 16 kHz samples (damage + drone, normalised), like `synthesizeLevelWav`. A test checks that the constants equal `content/fantome/levels.json` (the JSON holds the plain codes, so it is never imported by app code).
@@ -105,7 +105,8 @@ Worker: `ToWorker` gains `{ t: 'transmitHaunted'; id; bytes; haunting; seed; dec
 | P4 | Gallery service: deterministic; *Envoi* `n` shows the bytes of page n exactly; *Sommaire* always returns the menu; no key sequence throws. |
 | P5 | Challenge: the link round-trip gives the same challenge; the code check accepts the word with any case and accents and rejects other words; the plain word never appears in the fragment. |
 | P6 | Hauntings: the constants equal the damages of `levels.json`; synthesis is deterministic for a seed. |
-| P7 | Hauntings need their feature: on two sample challenge pages, the app decode pipeline reads the key row exactly with the feature on, and not with it off (`desaccord`, `retour`). `murmure` is not covered: measured on player pages, it fails (see Risks). |
+| P7 | Hauntings need their feature: on two sample challenge pages, the app decode pipeline reads the key row exactly with the feature on, and not with it off (`desaccord`, `murmure`, `retour`). |
+| P8 | Murmure passes: in the 7 passes, each letter of the word is wrong in exactly 3, every pass has a wrong letter, and every other cell of the page is unchanged; deterministic for a seed. |
 
 ## Testing
 - P1 to P7 in `tests/properties/neominitel-plus.test.ts`. P7 uses `decodeWavWithAppPipeline` from `scripts/generate-transmissions.ts` with one seed per haunting in fast mode.
@@ -115,5 +116,5 @@ Worker: `ToWorker` gains `{ t: 'transmitHaunted'; id; bytes; haunting; seed; dec
 ## Risks
 - Voice-note codecs (Opus at low bitrate) may break the 1300 / 2100 Hz tones: measured in task 2 before building on it.
 - A challenge page made by a player is not verified at creation the way FANTOME levels are; a crowded page may be harder than the original level. *Essayer* lets the author check.
-- **Measured (28 Nov, `prototypes/defi-hauntings.ts`, 3 pages x 3 seeds):** `desaccord` and `retour` behave like their levels on every run (key row exact with the feature, wrong without). `parasites` is readable on every run (like L2, no feature to switch). `murmure` only behaves like L4 on 1 run of 9: on a near-empty page the vote does not recover the key row, on full pages one pass is already enough, and a full page lasts 3 min (7 passes). Its burst wave is calibrated on the L4 page and seed search. So `murmure` is labelled *expérimental* in the challenge form, with a warning to try it first. Making it reliable needs a seed search or a page-length-aware burst wave at creation time (not done).
+- **Measured (28 Nov, `prototypes/defi-hauntings.ts`, 3 pages x 3 seeds):** `desaccord` and `retour` behave like their levels on every run (key row exact with the feature, wrong without). `parasites` is readable on every run (like L2, no feature to switch). `murmure` only behaves like L4 on 1 run of 9: on a near-empty page the vote does not recover the key row, on full pages one pass is already enough, and a full page lasts 3 min (7 passes). Its burst wave is calibrated on the L4 page and seed search. **Fixed the same day** with whispered letters (section 4, `murmurePasses`): 15 runs of 15 behave like L4 (`docs/calibration.md`). The remaining cost is duration: 7 passes of a full page last more than 3 minutes, shown in the form.
 - Share links can be long; QR codes over about 1 000 characters are hard to scan on small screens.
