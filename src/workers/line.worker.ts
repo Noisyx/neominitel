@@ -1,3 +1,4 @@
+import { synthesizeHauntingWav } from './haunt';
 import { createLineEngine, MAX_BLOCKS_AHEAD } from './line-engine';
 import type { FromWorker, ToWorker } from './protocol';
 
@@ -202,6 +203,20 @@ workerScope.onmessage = (event: MessageEvent<ToWorker>): void => {
         break;
       }
 
+      case 'transmitHaunted': {
+        // 3615 DEFI: the same real-time WAV path as the FANTOME level files.
+        blocksInFlight = 0;
+        detachCapturePort();
+        const wav = synthesizeHauntingWav({ bytes: msg.bytes, haunting: msg.haunting, seed: msg.seed, decoyBytes: msg.decoyBytes });
+        const err = engine.startRealtimeWav({ id: msg.id, data: wav });
+        if (err) {
+          postFromWorker(err);
+          break;
+        }
+        pumpTransmitBlocks();
+        break;
+      }
+
       case 'sendBackward': {
         const res = engine.modulateBackward(msg.bytes, msg.sampleRate);
         if (res.t === 'error') {
@@ -235,13 +250,13 @@ workerScope.onmessage = (event: MessageEvent<ToWorker>): void => {
       }
 
       case 'exportWav': {
-        const res = engine.exportPageWav(msg.bytes);
+        const res = engine.exportPageWav(msg.bytes, msg.sampleRate);
         if (res.t === 'error') {
           postFromWorker(res);
           break;
         }
         const data = res.data.slice().buffer;
-        workerScope.postMessage({ t: 'wavExport', id: msg.id, data }, [data]);
+        workerScope.postMessage({ t: 'wavExport', id: msg.id, data, purpose: msg.purpose ?? 'libre' }, [data]);
         break;
       }
     }

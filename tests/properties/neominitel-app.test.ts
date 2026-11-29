@@ -1743,7 +1743,7 @@ describe('neominitel-app Task 12, 14 & 15: Fichier mode, French errors, Accessib
         }),
       );
       expect(dropHtml).toContain('WAV trop court');
-      expect(dropHtml).toContain('Choisir un fichier .wav');
+      expect(dropHtml).toContain('Choisir un fichier audio'); // neominitel-plus 1.3: WAV or voice notes
     }
 
     const barHtml = renderToStaticMarkup(

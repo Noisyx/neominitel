@@ -87,10 +87,10 @@ export interface LineEngine {
    */
   setRxChannel(channel: ChannelId): void;
   /**
-   * 3615 LIBRE export: the connection sequence then the page at EXPORT_WAV_SAMPLE_RATE, as a
-   * 16-bit WAV. Independent of the engine's state (no transmission is started).
+   * 3615 LIBRE export and postcards: the connection sequence then the page at `sampleRate`
+   * (default EXPORT_WAV_SAMPLE_RATE), as a 16-bit WAV. Independent of the engine's state.
    */
-  exportPageWav(bytes: Uint8Array): Extract<FromWorker, { t: 'error' }> | { t: 'ok'; data: Uint8Array };
+  exportPageWav(bytes: Uint8Array, sampleRate?: number): Extract<FromWorker, { t: 'error' }> | { t: 'ok'; data: Uint8Array };
   /**
    * Terminal side of the backward keyboard (task 17): the bytes at 75 baud, with short idle
    * margins, at `sampleRate`, ready for the speaker. Independent of the forward pipeline.
@@ -949,8 +949,8 @@ export function createLineEngine(options?: LineEngineOptions): LineEngine {
       backKeys = null;
     },
 
-    exportPageWav(bytes: Uint8Array) {
-      const fs = EXPORT_WAV_SAMPLE_RATE;
+    exportPageWav(bytes: Uint8Array, rate?: number) {
+      const fs = rate ?? EXPORT_WAV_SAMPLE_RATE;
       const intro = modem.connectionSequence({ sampleRate: fs });
       const page = modem.modulate(bytes, { sampleRate: fs, channel: 'forward', tailIdleMs: Math.round(PAGE_IDLE_END_SEC * 1000) });
       if (!page.ok) return { t: 'error', error: page.error };

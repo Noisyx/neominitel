@@ -3,6 +3,7 @@
 // replaces the drawing on its row. The page can be sent by sound, exported as WAV (worker) or
 // shared as a link holding its Videotex bytes in the URL fragment (no server).
 import { C0, COLOURS, PAGE_FIRST_ROW, PAGE_LAST_ROW, SCREEN_COLS, encodePage, type MosaicCellChoice, type MosaicSource, type PageSource } from '../videotex';
+import { fromBase64Url, toBase64Url } from './share-codec';
 
 export const LIBRE_PAGE_ID = 'libre/page';
 export const LIBRE_GRID_COLS = SCREEN_COLS; // 40 cells = 80 blocks
@@ -155,36 +156,6 @@ export function draftToPageSource(d: LibreDraft): PageSource {
 export function encodeDraft(d: LibreDraft): Uint8Array | null {
   const res = encodePage(draftToPageSource(d));
   return res.ok ? res.value.bytes : null;
-}
-
-const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-
-function toBase64Url(bytes: Uint8Array): string {
-  let out = '';
-  for (let i = 0; i < bytes.length; i += 3) {
-    const n = (bytes[i] << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
-    const chars = i + 2 < bytes.length ? 4 : i + 1 < bytes.length ? 3 : 2;
-    for (let k = 0; k < chars; k++) out += B64[(n >> (18 - 6 * k)) & 63];
-  }
-  return out;
-}
-
-function fromBase64Url(s: string): Uint8Array | null {
-  if (s.length % 4 === 1) return null;
-  const vals: number[] = [];
-  for (const ch of s) {
-    const v = B64.indexOf(ch);
-    if (v < 0) return null;
-    vals.push(v);
-  }
-  const out: number[] = [];
-  for (let i = 0; i < vals.length; i += 4) {
-    const n = (vals[i] << 18) | ((vals[i + 1] ?? 0) << 12) | ((vals[i + 2] ?? 0) << 6) | (vals[i + 3] ?? 0);
-    out.push((n >> 16) & 255);
-    if (i + 2 < vals.length) out.push((n >> 8) & 255);
-    if (i + 3 < vals.length) out.push(n & 255);
-  }
-  return Uint8Array.from(out);
 }
 
 /** The URL fragment (without '#') that shares `bytes`: `libre=<base64url>`. */

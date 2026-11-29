@@ -6,6 +6,7 @@ import {
   type DragEvent,
   type ReactElement,
 } from 'react';
+import { AUDIO_FILE_ACCEPT } from '../../audio/decode-any';
 
 export type FileDecodeStatus =
   | 'idle'
@@ -94,15 +95,15 @@ export function FileDrop({
       className="nm-start-overlay nm-filedrop-overlay"
       data-drag-active={dragActive ? 'true' : 'false'}
       role="region"
-      aria-label="Décodage de fichier WAV"
+      aria-label="Décodage de fichier audio"
       onDragEnter={handleDragOver}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
-      <p className="nm-start-memorial">Décodage d&apos;enregistrement WAV V.23</p>
+      <p className="nm-start-memorial">Décodage d&apos;enregistrement audio V.23</p>
       <p className="nm-start-caption">
-        Glissez-déposez un fichier <code>.wav</code> sur l&apos;écran ou sélectionnez-le
+        Glissez-déposez un fichier <code>.wav</code> ou un message vocal (Opus, M4A, MP3…) sur l&apos;écran ou sélectionnez-le
         pour le démoduler plus vite que le temps réel (ou l&apos;écouter à cadence réelle).
       </p>
 
@@ -127,7 +128,7 @@ export function FileDrop({
           ref={fileInputRef}
           id={inputId}
           type="file"
-          accept=".wav,audio/wav,audio/wave,audio/x-wav"
+          accept={AUDIO_FILE_ACCEPT}
           className="nm-sr-only"
           onChange={handleFileChange}
         />
@@ -136,7 +137,7 @@ export function FileDrop({
           className="nm-btn nm-btn-connexion"
           onClick={() => fileInputRef.current?.click()}
         >
-          Choisir un fichier .wav
+          Choisir un fichier audio
         </button>
       </div>
     </div>
@@ -184,14 +185,14 @@ export function FileModeBar({
     if (fileState.status === 'error') {
       return `Échec lecture : ${fileState.fileName ?? 'fichier.wav'}`;
     }
-    return 'Aucun fichier WAV chargé';
+    return 'Aucun fichier audio chargé';
   })();
 
   return (
     <div
       className="nm-file-panel"
       role="group"
-      aria-label="Commandes du mode Fichier WAV"
+      aria-label="Commandes du mode Fichier"
     >
       <div className="nm-file-panel-top">
         <span className="nm-server-bar-label">{statusText}</span>
@@ -213,7 +214,7 @@ export function FileModeBar({
             className="nm-file-progress"
             max={100}
             value={fileState.progressPct}
-            aria-label="Progression du décodage WAV"
+            aria-label="Progression du décodage"
           />
           <span className="nm-file-progress-pct">{`${fileState.progressPct} %`}</span>
         </div>
@@ -223,7 +224,7 @@ export function FileModeBar({
         <input
           ref={pickerRef}
           type="file"
-          accept=".wav,audio/wav,audio/wave,audio/x-wav"
+          accept={AUDIO_FILE_ACCEPT}
           className="nm-sr-only"
           onChange={handleFileChange}
         />
@@ -232,7 +233,7 @@ export function FileModeBar({
           className="nm-btn"
           onClick={() => pickerRef.current?.click()}
         >
-          Charger un .wav…
+          Charger un fichier audio…
         </button>
 
         {hasLoadedBuffer && (

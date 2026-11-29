@@ -1,5 +1,6 @@
 import type { ChannelId, DiagEvent, ModemError, QualityEvent } from '../modem';
 import type { Cell, FunctionKey, Screen } from '../videotex';
+import type { HauntingName } from '../services/types';
 
 export interface SimParams {
   ebN0Db: number | null;
@@ -18,6 +19,12 @@ export const DEFAULT_SIM_PARAMS: SimParams = {
   bursts: false,
   seed: 0x1985_3615,
 };
+
+/** What a WAV export is for: the LIBRE download (48 kHz) or a sound postcard (16 kHz, neominitel-plus). */
+export type WavExportPurpose = 'libre' | 'postcard';
+
+/** Sample rate of a sound postcard: 16 kHz, like the FANTOME files (about 32 kB per second). */
+export const POSTCARD_SAMPLE_RATE = 16000;
 
 export type ToWorker =
   | { t: 'init'; sampleRate: number }
@@ -41,8 +48,10 @@ export type ToWorker =
   | { t: 'capturePort'; port: MessagePort; sampleRate: number }
   | { t: 'stopCapture' }
   | { t: 'decodeFile'; id?: number; data: ArrayBuffer; realtime: boolean }
+  /** 3615 DEFI: synthesize a haunted transmission and stream it in real time (simulator off). */
+  | { t: 'transmitHaunted'; id: number; bytes: Uint8Array; haunting: HauntingName; seed: number; decoyBytes?: Uint8Array }
   /** 3615 LIBRE: modulate a page (with the connection sequence) into a 16-bit WAV file. */
-  | { t: 'exportWav'; id: number; bytes: Uint8Array }
+  | { t: 'exportWav'; id: number; bytes: Uint8Array; sampleRate?: number; purpose?: WavExportPurpose }
   /** Backward keyboard, terminal side: modulate these bytes at 75 baud for the speaker. */
   | { t: 'sendBackward'; id: number; bytes: Uint8Array; sampleRate: number }
   /** Backward keyboard, server side: microphone port for the backward key receiver. */
@@ -92,6 +101,6 @@ export type FromWorker =
     }
   | { t: 'live'; events: TimedEvent[] }
   | { t: 'fileProgress'; done: number; total: number }
-  | { t: 'wavExport'; id: number; data: ArrayBuffer }
+  | { t: 'wavExport'; id: number; data: ArrayBuffer; purpose: WavExportPurpose }
   | { t: 'backAudio'; id: number; audio: Float32Array; sampleRate: number }
   | { t: 'error'; error: WorkerError };

@@ -6,7 +6,6 @@ import {
   applyImageCells,
   createBlankDraft,
   encodeDraft,
-  encodeShareFragment,
   setBackground,
   setBlock,
   setTextLines,
@@ -15,6 +14,9 @@ import {
 } from '../../services/libre-editor';
 import { CHANNELS, FRAME } from '../../modem';
 import { COLOUR_PALETTE_RGB, imageToMosaic } from '../../videotex';
+import { encodeShareLink, type SharedChallenge } from '../../services/share-codec';
+import type { GalleryStorage } from '../gallery-store';
+import { ChallengePanel, defaultShareBase, GalleryPanel, LinkResult } from './SharePanels';
 
 /** French colour names, indexed by Videotex colour code. */
 export const LIBRE_COLOUR_NAMES = ['Noir', 'Rouge', 'Vert', 'Jaune', 'Bleu', 'Magenta', 'Cyan', 'Blanc'] as const;
@@ -31,6 +33,10 @@ export interface LibreEditorProps {
   onExportWav: (bytes: Uint8Array) => void;
   /** Base of the share link (default: the current page URL without its fragment). */
   shareBaseUrl?: string;
+  /** neominitel-plus: opens 3615 DEFI on a challenge made from this page. */
+  onTryChallenge?: (c: SharedChallenge) => void;
+  /** Gallery storage (tests); the browser localStorage by default. */
+  galleryStorage?: GalleryStorage | null;
 }
 
 type Tool = 'pen' | 'eraser';
@@ -72,7 +78,7 @@ function drawDraft(ctx: CanvasRenderingContext2D, d: LibreDraft): void {
  * pointer or imported from an image, text lines that replace the drawing on their row, and three
  * ways out: by sound, as a WAV file, or as a link holding the bytes in the URL fragment.
  */
-export function LibreEditor({ onSend, onExportWav, shareBaseUrl }: LibreEditorProps): ReactElement {
+export function LibreEditor({ onSend, onExportWav, shareBaseUrl, onTryChallenge, galleryStorage }: LibreEditorProps): ReactElement {
   const [draft, setDraft] = useState<LibreDraft>(() =>
     setTextLines(createBlankDraft(), [{ row: 1, text: ' MA PAGE 3615 LIBRE', fg: 6 }]),
   );
@@ -146,15 +152,17 @@ export function LibreEditor({ onSend, onExportWav, shareBaseUrl }: LibreEditorPr
     }
   }
 
-  function share(): void {
+  async function share(): Promise<void> {
     if (!bytes) return;
-    const base = shareBaseUrl ?? (typeof window !== 'undefined' ? window.location.href.split('#')[0] : '');
-    const url = `${base}#${encodeShareFragment(bytes)}`;
+    // neominitel-plus 3.3: compressed link (#n=...), also shown as a QR code.
+    const url = `${shareBaseUrl ?? defaultShareBase()}#${await encodeShareLink({ kind: 'page', bytes })}`;
     setShareUrl(url);
-    void navigator.clipboard?.writeText(url).then(
-      () => setNotice('Lien copié : la page voyage dans l’adresse, sans serveur.'),
-      () => setNotice('Copiez le lien ci-dessous.'),
-    );
+    try {
+      await navigator.clipboard.writeText(url);
+      setNotice('Lien copié : la page voyage dans l’adresse, sans serveur.');
+    } catch {
+      setNotice('Copiez le lien ci-dessous.');
+    }
   }
 
   const seconds = bytes ? bytes.length / CHARS_PER_SECOND : 0;
@@ -275,16 +283,19 @@ export function LibreEditor({ onSend, onExportWav, shareBaseUrl }: LibreEditorPr
             <button type="button" className="nm-btn" disabled={!bytes} onClick={() => bytes && onExportWav(bytes)}>
               Exporter en WAV
             </button>
-            <button type="button" className="nm-btn" disabled={!bytes} onClick={share}>
+            <button type="button" className="nm-btn" disabled={!bytes} onClick={() => void share()}>
               Copier le lien de partage
             </button>
           </div>
-          {shareUrl && <input type="text" readOnly className="nm-libre-link" value={shareUrl} aria-label="Lien de partage" />}
+          {shareUrl && <LinkResult url={shareUrl} label="Lien de partage" />}
           {notice && (
             <p className="nm-vote-note" role="status">
               {notice}
             </p>
           )}
+
+          <GalleryPanel bytes={bytes} shareBaseUrl={shareBaseUrl} storage={galleryStorage} />
+          <ChallengePanel draft={draft} shareBaseUrl={shareBaseUrl} onTry={onTryChallenge} />
         </div>
       </div>
     </section>
