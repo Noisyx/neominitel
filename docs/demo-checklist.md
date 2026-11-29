@@ -8,13 +8,13 @@ Ce document couvre la vérification manuelle du jalon **J11** (`neominitel-app` 
 
 NeoMinitel est un site 100 % statique (`dist/`), sans serveur ni API externe. L'accès au microphone (`getUserMedia` + `AudioWorklet`) exige une origine sécurisée **HTTPS** (ou `localhost` en développement).
 
-- [ ] `npm run build` compile sans erreur TypeScript ni avertissement Vite.
-- [ ] `npx tsx scripts/check-bundle-size.ts` confirme que le poids total JavaScript compressé (`gzip`) hors fichiers `.wav` est strictement **< 1 Mo** (~90 Ko constatés).
-- [ ] `npm test` passe à 100 % (incluant la non-divulgation `H4` des codes de `3615 FANTOME` dans `public/` et `dist/`).
-- [ ] Hébergement HTTPS déployé (Netlify / Vercel / Cloudflare Pages / GitHub Pages, répertoire de sortie : `dist`) :
-  - [ ] L'URL HTTPS charge l'écran d'accueil en moins de 2 s sur réseau mobile.
-  - [ ] Les archives `transmissions/L1.wav` à `L4.wav` et `data/ber-curve3.json` répondent en `200 OK` avec le bon type MIME.
-  - [ ] Aucun appel réseau externe n'apparaît dans l'onglet *Network* lors de la saisie clavier, de la capture micro ou de la navigation 3615.
+- [x] `npm run build` compile sans erreur TypeScript ni avertissement Vite.
+- [x] `npx tsx scripts/check-bundle-size.ts` confirme que le poids total JavaScript compressé (`gzip`) hors fichiers `.wav` est strictement **< 1 Mo** (145 Ko constatés le 29/11, avec neominitel-plus).
+- [x] `npm test` passe à 100 % (incluant la non-divulgation `H4` des codes de `3615 FANTOME` dans `public/` et `dist/`) : 250/250 le 29/11.
+- [x] Hébergement HTTPS déployé sur GitHub Pages : **https://noisyx.github.io/neominitel/** (workflow `.github/workflows/deploy-pages.yml`, redéployé à chaque push sur `main`) :
+  - [ ] L'URL HTTPS charge l'écran d'accueil en moins de 2 s sur réseau mobile. *(29/11 : environ 128 Ko à télécharger, HTML en 0,3 s et JS en 0,1 s en wifi ; reste à mesurer en 4G sur un téléphone.)*
+  - [x] Les archives `transmissions/L1.wav` à `L5.wav` et `data/ber-curve3.json` répondent en `200 OK` avec le bon type MIME (`audio/wav`, `application/json`).
+  - [ ] Aucun appel réseau externe n'apparaît dans l'onglet *Network* lors de la saisie clavier, de la capture micro ou de la navigation 3615. *(29/11 : vérifié pour la saisie clavier et la navigation SOMMAIRE, MATHS, FANTOME et HUD, où tout vient de `noisyx.github.io` ; reste la capture micro.)*
 
 ---
 
@@ -63,14 +63,14 @@ Tester sur chaque navigateur cible :
 - [ ] **Bouton `Son : Activé / Muet`** : couper le son pendant qu'une page se dessine → le silence est immédiat mais la page continue de s'afficher à 120 car/s ; réactiver le son → le chant du modem reprend sans décalage.
 - [ ] **Changements de mode sans rechargement** : basculer `Seul` → `Serveur` → `Écoute` → `Fichier` → `Seul` pendant une transmission → aucune émission ni capture micro précédente ne continue en arrière-plan.
 - [ ] **Mode `Fichier` (Tâche 12)** :
-  - [ ] Glisser-déposer `public/transmissions/L1.wav` → décodage rapide instantané avec barre de progression à `100 %` et page affichée.
+  - [x] Glisser-déposer `public/transmissions/L1.wav` → décodage rapide instantané avec barre de progression à `100 %` et page affichée.
   - [ ] Cliquer sur **Écouter en temps réel** → le fichier est joué au haut-parleur et décodé à 120 car/s.
-  - [ ] Glisser-déposer `public/transmissions/L3.wav` sans puis avec **Accord automatique**, suivi de **Décoder rapidement** → la page décalée de `+380 Hz` devient parfaitement lisible.
-  - [ ] Glisser-déposer un fichier invalide (ex. `.txt` renommé en `.wav`) → le message d'erreur typé s'affiche clairement en français (*« Ce fichier n'est pas un conteneur audio RIFF/WAV valide. »*).
+  - [x] Glisser-déposer `public/transmissions/L3.wav` sans puis avec **Accord automatique**, suivi de **Décoder rapidement** → la page décalée de `+380 Hz` devient parfaitement lisible (29/11 : 166 cases en erreur sans, 0 avec).
+  - [x] Glisser-déposer un fichier invalide → le message d'erreur s'affiche clairement en français. Depuis neominitel-plus, le mode Fichier accepte tout fichier audio : un `.txt` renommé en `.wav` donne *« Ce fichier audio n'a pas pu être décodé par ce navigateur (format non pris en charge). »*, un WAV abîmé donne l'erreur typée du lecteur WAV (ex. *« En-tête de format audio (« fmt ») manquant dans le fichier WAV. »*).
 - [ ] **Accessibilité (Tâche 14)** :
-  - [ ] Navigation **100 % au clavier** (`Tab` / `Shift+Tab`) : lien d'évitement en tête de page, anneau de focus ambre visible sur chaque bouton/curseur, aucune capture des touches `F1`..`F12`.
+  - [x] Navigation **100 % au clavier** (`Tab` / `Shift+Tab`) : lien d'évitement en tête de page, anneau de focus ambre visible sur chaque bouton/curseur, aucune capture des touches `F1`..`F12`. *(29/11, Chrome : lien d'évitement en premier, focus visible ; raccourcis `Entrée`, `Fin`, `Début`, `Échap`, `Ret.Arr`, `Pg.Bas`, `Pg.Haut`, `Alt+G` et `Alt+R` OK. `Entrée` sur l'écran de veille connecte désormais, comme l'annonce « Touche Entrée ou Fin ».)*
   - [ ] Activer `prefers-reduced-motion: reduce` dans les préférences système → le clignotement Vidéotex et l'effet de balayage cathodique disparaissent immédiatement.
-  - [ ] Palette **Couleur** ↔ **N&B Minitel 1** (8 niveaux de luminance).
+  - [x] Palette **Couleur** ↔ **N&B Minitel 1** (8 niveaux de luminance).
 
 ---
 
@@ -89,4 +89,4 @@ Tester sur chaque navigateur cible :
 - [ ] Same postcard sent as a voice note: expected to fail (codec below 64 kbit/s, `docs/calibration.md`).
 - [ ] Mode salle: laptop in Serveur with *Diffusion en boucle*, two phones in Écoute scan the QR code (published HTTPS site), the page improves at each pass.
 - [ ] Gallery link and challenge link open from a phone; the QR code of a LIBRE page scans.
-- [ ] Challenge *Radio désaccordée*: unreadable without *Accord auto*, readable with it.
+- [x] Challenge *Radio désaccordée*: unreadable without *Accord auto*, readable with it (checked in the browser on 29/11, plus Parasites, Murmure and Voix du retour).

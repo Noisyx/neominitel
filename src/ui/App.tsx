@@ -934,7 +934,8 @@ export function App(): ReactElement {
 
       playerRef.current?.unlockFromGesture();
       if (current.session === 'start' || current.router === null) {
-        if (key === 'ConnexionFin') {
+        // The standby screen says "Touche Entrée ou Fin": both keys connect.
+        if (key === 'ConnexionFin' || (key === 'Envoi' && current.session === 'start')) {
           void handleConnect();
         }
         return;
