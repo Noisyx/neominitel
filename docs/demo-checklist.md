@@ -82,3 +82,11 @@ Tester sur chaque navigateur cible :
 - [ ] **1:30 – 2:10** : `3615 MATHS` → page **Banc d'essai** : faire varier le curseur `Eb/N0` en direct ; les points BER mesurés (avec intervalles de Wilson à 95 %) viennent se poser sur la courbe théorique / Monte-Carlo.
 - [ ] **2:10 – 2:40** : `3615 FANTOME` → niveau 3 (*L'émetteur déréglé*, `+380 Hz`) : la transmission se décode en charabia en seuil fixe ; activer **Accord automatique** dans le HUD → le message du fantôme et son code apparaissent clairement.
 - [ ] **2:40 – 3:00** : Coulisses **Kiro** : architecture pilotée par les 4 specs (`.kiro/specs/`), tests de propriétés `fast-check` (`M1..M12`, `V1..V11`, `A1..A7`, `H1..H6`), et hooks de vérification automatique.
+
+## neominitel-plus (manual checks)
+
+- [ ] Postcard: *Préparer la carte postale* then *Partager* on a phone; send it as a **document** in WhatsApp; the friend opens it in Fichier mode and sees the page.
+- [ ] Same postcard sent as a voice note: expected to fail (codec below 64 kbit/s, `docs/calibration.md`).
+- [ ] Mode salle: laptop in Serveur with *Diffusion en boucle*, two phones in Écoute scan the QR code (published HTTPS site), the page improves at each pass.
+- [ ] Gallery link and challenge link open from a phone; the QR code of a LIBRE page scans.
+- [ ] Challenge *Radio désaccordée*: unreadable without *Accord auto*, readable with it.

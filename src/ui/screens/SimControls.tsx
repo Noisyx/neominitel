@@ -54,7 +54,7 @@ export function SimControls({
       <div className="nm-sim-header">
         <span className="nm-sim-title">
           {disabled
-            ? 'Simulateur suspendu (archive WAV 3615 FANTOME en lecture)'
+            ? 'Simulateur suspendu (transmission hantée FANTOME ou DEFI en lecture)'
             : 'Simulateur de ligne (mode Seul)'}
         </span>
         <div className="nm-sim-actions">

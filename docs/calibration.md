@@ -361,3 +361,55 @@ on, before any acoustic perturbation). Hypothesis, not checked: a burst destroys
 codes, so each reception shifts the text differently and the cell-by-cell vote finds no majority.
 L4 therefore needs a change of the vote or of the level's damage, decided with Role A; it is not a
 tuning question.
+
+## Sound postcard through a voice codec (neominitel-plus task 2)
+
+Question: a postcard (16 kHz WAV, connection sequence + page) is sent in a chat app. Does the page survive the app's lossy compression?
+
+Method: `prototypes/postcard-opus.ts`. Headless Edge plays the postcard into `MediaRecorder` (`audio/webm;codecs=opus`) at several bitrates at the same time, decodes the recordings with Web Audio at 48 kHz, and the app's WAV path (`createLineEngine().decodeWavFast`) decodes them. The metric is the cell error rate (CER) of the last received page against the page. Pages: 3615 SOMMAIRE (748 bytes) and the first two MATHS course pages. Run of 28 Nov 2026.
+
+| Opus bitrate (kbit/s) | 6 | 8 | 12 | 16 | 24 | 32 | 40 | 48 | 64 | 96 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| CER SOMMAIRE (fixed threshold) | 0.64 | 0.68 | 0.62 | 0.45 | 0.73 | 0.71 | 0.08 | 0.03 | 0 | 0 |
+| CER MATHS FSK page (fixed) | 0.69 | 0.69 | 0.66 | 0.36 | 0.72 | 0.67 | | | 0 | |
+| CER MATHS frame page (fixed) | 0.56 | 0.76 | 0.68 | 0.44 | 0.74 | 0.70 | | | 0 | |
+
+The adaptive threshold gives the same picture (within a few points). Empty cells were not measured.
+
+Reading:
+- At 64 kbit/s and above, the page arrives exact. At 40 to 48 kbit/s a few cells are wrong. At 32 kbit/s and below, the page is unreadable.
+- Voice notes in chat apps typically use Opus well below 64 kbit/s (often 16 to 32 kbit/s; not measured on the apps themselves), which is in the failing range. At these rates the encoder keeps the energy of each band but not the waveform. The modem reads the instantaneous frequency (phase difference), so it gets noise.
+- This measurement covers the codec only. A voice note recorded through a microphone adds the room, the speaker and the phone's noise suppression, which can only make it worse.
+
+Decision: the postcard is sent **as a file** (document attachment), which chat apps usually forward without re-encoding (to check by hand with a real app, `docs/demo-checklist.md`). The postcard bar says so: *« Envoyez-la comme document (fichier), pas comme message vocal »*. Fichier mode still accepts compressed audio (Opus, M4A, MP3) because high-bitrate files (64 kbit/s and more) decode. No threshold changed.
+
+## FANTOME hauntings on player pages (neominitel-plus task 6.5)
+
+Question: 3615 DEFI reuses the damages of levels L2 to L5 on pages drawn by players. Does each haunting still need its feature?
+
+Method: `prototypes/defi-hauntings.ts` builds challenges (word `Ectoplasme`, key row 22) on three LIBRE pages: near-empty (171 bytes), drawing (1 644 bytes), full mosaic (3 260 bytes); seeds 4242, 1 and 2. It synthesizes the haunted WAV (`src/workers/haunt.ts`) and decodes it with `decodeWavWithAppPipeline`, feature on and off. Run of 28 Nov 2026.
+
+| Haunting (level) | Feature on: key row exact | Feature off: key row exact | Verdict |
+|---|---|---|---|
+| Parasites (L2) | 9 / 9 | 9 / 9 | Readable, like L2 (parity marks damaged cells, nothing to switch) |
+| Radio désaccordée (L3) | 9 / 9 | 0 / 9 | Needs *Accord auto*, like L3 |
+| Murmure (L4) | 4 / 9 | 3 / 9 | Needs *Vote* in 1 run of 9 only |
+| Voix du retour (L5) | 9 / 9 | 0 / 9 | Needs *Écoute voie retour*, like L5 |
+
+Murmure details: on the near-empty page, the 7 passes are grouped but the vote leaves the key row damaged (0 / 3). On the full page one pass is already enough (2 / 3) and the transmission lasts 196 s. The L4 burst wave is tuned to the L4 page length and to a seed chosen by the generator's verification, which a player's challenge does not have.
+
+First decision: P7 asserted Radio désaccordée and Voix du retour only and Murmure was marked *expérimental*. Replaced by the redesign below. No level threshold changed.
+
+### Murmure redesigned for challenges (whispered letters)
+
+Instead of the L4 burst wave, a Murmure challenge sends 7 passes of the page in which the ghost replaces some letters of the secret word: in pass p, letter i is wrong when (i + p) mod 7 is 0, 2 or 4 (`murmurePasses` in `src/workers/haunt.ts`). Each letter is wrong in 3 passes of 7, so the per-cell majority of the 7 passes is right. Every pass has at least one wrong letter for a word of 3 letters or more, because every run of 3 consecutive residues mod 7 meets {0, 2, 4}. The rest of the page is byte-identical, so the 7 passes group into one vote. Noise and gap stay those of L4 (Eb/N0 18 dB, 800 ms).
+
+Same method as above, 3 pages x 5 seeds (4242, 1, 2, 3, 4), run of 28 Nov 2026:
+
+| Page | Feature on (Vote): key row exact | Feature off: key row exact | Passes grouped |
+|---|---|---|---|
+| near-empty (171 bytes, 16 s) | 5 / 5 | 0 / 5 | 7 |
+| drawing (1 644 bytes, 102 s) | 5 / 5 | 0 / 5 | 7 |
+| full (3 260 bytes, 196 s) | 5 / 5 | 0 / 5 | 7 |
+
+Decision: Murmure is no longer experimental; P7 covers it and P8 checks the pattern (each letter wrong in exactly 3 passes, every pass wrong somewhere, nothing else changed). The FANTOME L4 level keeps its burst wave. Remaining cost: 7 passes of a full page last more than 3 minutes; the challenge form shows the duration.

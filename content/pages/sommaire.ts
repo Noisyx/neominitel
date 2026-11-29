@@ -100,6 +100,16 @@ export const SOMMAIRE_ACCUEIL_PAGE: PageSource = {
       ],
     },
     {
+      row: 18,
+      col: 2,
+      segments: [
+        { text: ' GALERIE ', fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
+        { text: ' ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+        { text: ' DEFI ', fg: COLOURS.WHITE, bg: COLOURS.RED },
+        { text: ' pages et défis d amis', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+      ],
+    },
+    {
       row: 19,
       col: 2,
       segments: [
@@ -391,6 +401,13 @@ export const SOMMAIRE_ERREUR_PAGE: PageSource = {
       col: 2,
       segments: [
         { text: ' -> SOMMAIRE (annuaire principal)     ', fg: COLOURS.BLACK, bg: COLOURS.WHITE },
+      ],
+    },
+    {
+      row: 17,
+      col: 2,
+      segments: [
+        { text: ' -> GALERIE, DEFI (partages d amis)   ', fg: COLOURS.WHITE, bg: COLOURS.MAGENTA },
       ],
     },
     {

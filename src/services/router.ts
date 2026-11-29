@@ -8,7 +8,9 @@ import {
   type FunctionKey,
   type Screen,
 } from '../videotex';
+import { defiService } from './defi';
 import { fantomeService } from './fantome';
+import { galerieService } from './galerie';
 import { libreService } from './libre';
 import { mathsService } from './maths';
 import { sommaireService } from './sommaire';
@@ -24,6 +26,8 @@ const SERVICES: Readonly<Record<ServiceId, Service<unknown>>> = {
   MATHS: mathsService as Service<unknown>,
   FANTOME: fantomeService as Service<unknown>,
   LIBRE: libreService as Service<unknown>,
+  GALERIE: galerieService as Service<unknown>,
+  DEFI: defiService as Service<unknown>,
 };
 
 export const ALL_SERVICE_IDS: readonly ServiceId[] = [
@@ -31,6 +35,8 @@ export const ALL_SERVICE_IDS: readonly ServiceId[] = [
   'MATHS',
   'FANTOME',
   'LIBRE',
+  'GALERIE',
+  'DEFI',
 ];
 
 export function getServiceById(id: ServiceId): Service<unknown> {
@@ -50,15 +56,7 @@ export function resolveServiceCode(rawInput: string): ServiceId | null {
     .replace(/^3615\s*/, '')
     .trim();
 
-  if (
-    cleaned === 'SOMMAIRE' ||
-    cleaned === 'MATHS' ||
-    cleaned === 'FANTOME' ||
-    cleaned === 'LIBRE'
-  ) {
-    return cleaned;
-  }
-  return null;
+  return (ALL_SERVICE_IDS as readonly string[]).includes(cleaned) ? (cleaned as ServiceId) : null;
 }
 
 export interface RouterState {
@@ -86,6 +84,16 @@ function cloneOutput(out: ServiceOutput): ServiceOutput {
     ...(out.input ? { input: { ...out.input } } : {}),
     ...(out.testPattern ? { testPattern: { ...out.testPattern } } : {}),
     ...(out.playWav !== undefined ? { playWav: out.playWav } : {}),
+    ...(out.playHaunted
+      ? {
+          playHaunted: {
+            bytes: out.playHaunted.bytes.slice(),
+            haunting: out.playHaunted.haunting,
+            seed: out.playHaunted.seed,
+            ...(out.playHaunted.decoyBytes ? { decoyBytes: out.playHaunted.decoyBytes.slice() } : {}),
+          },
+        }
+      : {}),
     ...(out.downloadWav ? { downloadWav: { ...out.downloadWav } } : {}),
   };
 }
