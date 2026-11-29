@@ -157,6 +157,11 @@ body {
   flex-wrap: wrap;
 }
 
+/* Phones only (see the max-width: 680px block): opens the terminal settings menu. */
+.nm-btn.nm-settings-btn {
+  display: none;
+}
+
 .nm-modebar {
   display: inline-flex;
   align-items: center;
@@ -1529,6 +1534,62 @@ body {
     gap: 8px;
   }
 
+  /* Top bar on phones: brand + "Réglages" on one row, the modes on the next, and the settings
+     (Son, Palette, Tube, Sous le capot) in a menu over the page, so the Minitel gets the height. */
+  .nm-topbar {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .nm-brand {
+    min-width: 0;
+    align-items: center;
+  }
+
+  .nm-btn.nm-settings-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .nm-topbar > .nm-modebar {
+    grid-column: 1 / -1;
+    display: flex;
+  }
+
+  .nm-topbar > .nm-modebar .nm-mode-btn {
+    flex: 1 1 0;
+  }
+
+  .nm-toolbar {
+    display: none;
+  }
+
+  .nm-toolbar[data-open='true'] {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    min-width: 220px;
+    padding: 8px;
+    background-color: var(--nm-surface);
+    border: 1px solid var(--nm-border);
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+
+  .nm-toolbar[data-open='true'] > .nm-btn {
+    justify-content: flex-start;
+    text-align: left;
+  }
+
   /* Phones: the screen keeps the full width; the controls below scroll into view. */
   .nm-crt-viewport {
     width: 100%;
@@ -1545,12 +1606,32 @@ body {
   }
 
   .nm-shell-frame {
-    padding: 12px;
+    padding: 8px 10px 10px;
     border-radius: 12px;
   }
 
+  .nm-shell-svg-decor {
+    height: 12px;
+    margin-bottom: 6px;
+  }
+
+  .nm-shell-bezel {
+    padding: 8px;
+  }
+
+  .nm-shell-chin,
+  .nm-terminal-controls {
+    margin-top: 6px;
+  }
+
+  .nm-terminal-controls {
+    gap: 6px;
+  }
+
+  /* 3 x 3 keypad (Envoi last): 3 rows instead of 5, so the terminal fits a phone screen. */
   .nm-keypad {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
   }
 
   .nm-keycap,
@@ -1558,8 +1639,20 @@ body {
     grid-column: span 1;
   }
 
-  .nm-keypad > .nm-keycap:nth-child(9) {
-    grid-column: span 2;
+  .nm-keycap {
+    padding: 4px 6px;
+  }
+
+  /* The baud line wraps on a phone and adds a row to the top bar. */
+  .nm-brand-meta {
+    display: none;
+  }
+
+  /* Secondary bars (postcard, level WAV links, mode salle) go under the keypad, so the screen,
+     the input bar and the keys fit the phone screen together; the rest is one scroll away. */
+  .nm-terminal-controls > .nm-wav-bar,
+  .nm-terminal-controls > .nm-broadcast-bar {
+    order: 1;
   }
 
   .nm-keycap-shortcut {
