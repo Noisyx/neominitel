@@ -37,17 +37,20 @@ export function BroadcastPanel({ on, passes, siteUrl, onToggle }: BroadcastPanel
       {on && (
         <div className="nm-broadcast-audience">
           <QrCode text={siteUrl} label="QR code du site NeoMinitel pour le public" />
-          <p className="nm-share-tip">
-            Ouvrez ce lien sur votre téléphone, choisissez Écoute, autorisez le micro et laissez Vote
-            allumé : la page s&apos;améliore à chaque passage.
-          </p>
-          <p className="nm-share-tip">{siteUrl}</p>
-          {/^https?:\/\/(localhost|127\.0\.0\.1)/.test(siteUrl) && (
+          {/* Text beside the QR code, so the panel stays short and the terminal fits the window. */}
+          <div className="nm-broadcast-text">
             <p className="nm-share-tip">
-              Adresse locale : les téléphones ne peuvent pas l&apos;ouvrir. Utilisez le site publié en HTTPS
-              (le micro l&apos;exige).
+              Ouvrez ce lien sur votre téléphone, choisissez Écoute, autorisez le micro et laissez Vote
+              allumé : la page s&apos;améliore à chaque passage.
             </p>
-          )}
+            <p className="nm-share-tip nm-broadcast-url">{siteUrl}</p>
+            {/^https?:\/\/(localhost|127\.0\.0\.1)/.test(siteUrl) && (
+              <p className="nm-share-tip">
+                Adresse locale : les téléphones ne peuvent pas l&apos;ouvrir. Utilisez le site publié en HTTPS
+                (le micro l&apos;exige).
+              </p>
+            )}
+          </div>
         </div>
       )}
     </div>
