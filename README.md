@@ -11,6 +11,10 @@ NeoMinitel rebuilds an authentic **ITU-T V.23 acoustic modem** (1200 baud forwar
 
 ## Try It in 30 Seconds
 
+**Live site (HTTPS, nothing to install):** https://noisyx.github.io/neominitel/ — press **Connexion**. HTTPS lets the microphone work, so a phone can listen in *Écoute* mode. Every push to `main` redeploys it (`.github/workflows/deploy-pages.yml`).
+
+Or run it locally:
+
 ```bash
 npm install
 npm run dev
