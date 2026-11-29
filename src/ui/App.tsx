@@ -1236,9 +1236,9 @@ export function App(): ReactElement {
         return `Mode Fichier · Lecture V.23 (${CHANNELS.forward.baud} bd)`;
       }
       if (state.file.status === 'done') {
-        return `Mode Fichier · ${state.file.fileName ?? 'WAV décodé'}`;
+        return `Mode Fichier · ${state.file.fileName ?? 'fichier décodé'}`;
       }
-      return 'Mode Fichier WAV';
+      return 'Mode Fichier';
     }
     const prefix = state.mode === 'Serveur' ? 'Serveur HP · ' : '';
     if (state.session === 'start') {
@@ -1374,7 +1374,7 @@ export function App(): ReactElement {
                   type="button"
                   className="nm-chin-switch"
                   aria-pressed={state.rxChannel === 'backward'}
-                  title={`Écoute la voie retour (${CHANNELS.backward.baud} bauds, ${CHANNELS.backward.markHz}/${CHANNELS.backward.spaceHz} Hz) sur les fichiers WAV et au microphone`}
+                  title={`Écoute la voie retour (${CHANNELS.backward.baud} bauds, ${CHANNELS.backward.markHz}/${CHANNELS.backward.spaceHz} Hz) sur les fichiers audio et au microphone`}
                   onClick={handleToggleRxChannel}
                 >
                   <span
