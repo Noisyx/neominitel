@@ -1253,6 +1253,21 @@ export function App(): ReactElement {
       : `${prefix}${serviceBadge} · En ligne`;
   })();
 
+  // Phones: the terminal settings (Son, Palette, Tube, Sous le capot) live in a menu so the
+  // Minitel gets the screen height. On wider screens the menu button is hidden (CSS).
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
+  const topbarRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const onPointerDown = (event: PointerEvent): void => {
+      if (topbarRef.current && !topbarRef.current.contains(event.target as Node)) {
+        setSettingsOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [settingsOpen]);
+
   const isInteractiveServiceMode =
     state.mode === 'Seul' || state.mode === 'Serveur';
   // The LIBRE editor stays open (and keeps its drawing) while its author tries a challenge.
@@ -1269,7 +1284,17 @@ export function App(): ReactElement {
       <a href="#nm-terminal-main" className="nm-skip-link">
         Aller directement au terminal Minitel
       </a>
-      <header className="nm-topbar">
+      <header
+        className="nm-topbar"
+        ref={topbarRef}
+        onKeyDown={(event) => {
+          // Escape closes the settings menu instead of reaching the Minitel keyboard (Annulation).
+          if (event.key === 'Escape' && settingsOpen) {
+            event.stopPropagation();
+            setSettingsOpen(false);
+          }
+        }}
+      >
         <div className="nm-brand">
           <h1 className="nm-brand-title">NeoMinitel</h1>
           <span className="nm-brand-meta">
@@ -1277,9 +1302,28 @@ export function App(): ReactElement {
           </span>
         </div>
 
+        <button
+          type="button"
+          className="nm-btn nm-settings-btn"
+          aria-expanded={settingsOpen}
+          aria-controls="nm-toolbar"
+          onClick={() => setSettingsOpen((open) => !open)}
+        >
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+          Réglages
+        </button>
+
         <ModeBar mode={state.mode} onSelectMode={handleSelectMode} />
 
-        <div className="nm-toolbar" role="toolbar" aria-label="Réglages du terminal">
+        <div
+          id="nm-toolbar"
+          className="nm-toolbar"
+          role="toolbar"
+          aria-label="Réglages du terminal"
+          data-open={settingsOpen ? 'true' : 'false'}
+        >
           {state.mode !== 'Ecoute' && (
             <button
               type="button"
