@@ -27,7 +27,7 @@ export const LINE_MODE_OPTIONS: readonly ModeOption[] = [
   {
     id: 'Fichier',
     label: 'Fichier',
-    description: 'Décodage d’un enregistrement WAV',
+    description: 'Décodage d’un enregistrement audio',
   },
 ] as const;
 

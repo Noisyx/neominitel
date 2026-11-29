@@ -26,7 +26,7 @@ export const GALERIE_VIDE_PAGE: PageSource = {
       col: 1,
       segments: [{ text: ' 3615 GALERIE - LE 3615 DE VOS AMIS     ', fg: COLOURS.BLACK, bg: COLOURS.MAGENTA }],
     },
-    { row: 3, col: 2, segments: [{ text: 'Aucune galerie sur cette ligne.', fg: COLOURS.YELLOW }] },
+    { row: 3, col: 2, segments: [{ text: 'Aucune galerie sur la ligne.', fg: COLOURS.YELLOW }] },
     { row: 6, col: 2, segments: [{ text: 'Une galerie tient tout entière', fg: COLOURS.WHITE }] },
     { row: 7, col: 2, segments: [{ text: 'dans un lien ou un QR code :', fg: COLOURS.WHITE }] },
     { row: 8, col: 2, segments: [{ text: 'pas de serveur, pas de compte.', fg: COLOURS.WHITE }] },
