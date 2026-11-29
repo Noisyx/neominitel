@@ -384,7 +384,9 @@ body {
 
 .nm-crt-viewport {
   position: relative;
-  width: min(100%, calc((100dvh - 320px) * 1.28));
+  /* The shell measures the room left under the window (--nm-crt-max-h, MinitelShell) so the whole
+     terminal, controls included, fits without scrolling; never narrower than 320px. */
+  width: min(100%, max(320px, calc(var(--nm-crt-max-h, calc(100dvh - 320px)) * 1.28)));
   margin: 0 auto;
   aspect-ratio: 320 / 250;
   background-color: var(--nm-crt-glass);
@@ -614,14 +616,30 @@ body {
 .nm-broadcast-audience {
   flex-basis: 100%;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
+  align-items: flex-start;
+  gap: 12px;
 }
 
-.nm-broadcast-audience .nm-share-tip {
-  flex: 1 1 200px;
-  flex-basis: auto;
+/* Compact QR code beside the text: a tall panel would push the keypad below the window. */
+.nm-broadcast-audience .nm-qr {
+  flex: none;
+  width: 120px;
+  height: 120px;
+  padding: 6px;
+}
+
+.nm-broadcast-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.nm-broadcast-text .nm-share-tip {
+  margin: 0;
+}
+
+.nm-broadcast-url {
   word-break: break-all;
 }
 
@@ -1494,10 +1512,6 @@ body {
     justify-items: center;
   }
 
-  .nm-crt-viewport {
-    width: 100%;
-  }
-
   .nm-side-column,
   .nm-hud,
   .nm-libre {
@@ -1513,6 +1527,11 @@ body {
   .nm-app {
     padding: 8px 12px 16px;
     gap: 8px;
+  }
+
+  /* Phones: the screen keeps the full width; the controls below scroll into view. */
+  .nm-crt-viewport {
+    width: 100%;
   }
 
   .nm-sim-sliders,
