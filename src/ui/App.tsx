@@ -116,7 +116,14 @@ function browserStorage(): Storage | null {
 export function App(): ReactElement {
   // i18n spec: start language = saved choice, else the browser's language (French or English).
   const [startLang] = useState<Lang>(() =>
-    initialLang(browserStorage(), typeof navigator !== 'undefined' ? navigator.languages : undefined),
+    // i18n spec: outside a real browser (tests, server rendering) there is no user language to
+    // honour, and Node ≥ 21 exposes a `navigator.languages` of ['en-US'] that must not win.
+    initialLang(
+      browserStorage(),
+      typeof window !== 'undefined' && typeof navigator !== 'undefined'
+        ? navigator.languages
+        : undefined,
+    ),
   );
 
   const [state, dispatch] = useReducer(uiReducer, startLang, (lang: Lang) =>
