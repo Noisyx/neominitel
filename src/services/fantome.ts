@@ -94,8 +94,7 @@ const LEVEL_TEXT_EN: Readonly<Record<string, { readonly title: string; readonly 
   L1: {
     title: 'First contact',
     hint:
-      'No radio anomaly on this first watch: let the page display fully and read the key on the cyan banner. ' +
-      '(French recording: type the code without accents.)',
+      'No radio anomaly on this first watch: let the page display fully and read the key on the cyan banner.',
   },
   L2: {
     title: 'Interference',
@@ -136,14 +135,22 @@ function statusEn(left: string, right: string): string {
   return left + ' '.repeat(Math.max(1, 40 - left.length - right.length)) + right;
 }
 
+/** Recording of a level in `lang`: the English one in English mode, French when the level has none. */
+function levelRecording(level: ManifestLevel, lang?: Lang): { wav: string; suffix: string } {
+  return lang === 'en' && level.en !== undefined
+    ? { wav: level.en.wav, suffix: '.en' }
+    : { wav: level.wav, suffix: '' };
+}
+
 function downloadMeta(
   level: ManifestLevel,
   lang?: Lang,
 ): NonNullable<ServiceOutput['downloadWav']> {
-  const cleanRel = level.wav.replace(/^\/+/, '');
+  const rec = levelRecording(level, lang);
+  const cleanRel = rec.wav.replace(/^\/+/, '');
   return {
     url: `/${cleanRel}`,
-    filename: `neominitel-${level.id.toLowerCase()}.wav`,
+    filename: `neominitel-${level.id.toLowerCase()}${rec.suffix}.wav`,
     label: `${level.id} · ${levelTitle(level, lang)}`,
   };
 }
@@ -165,7 +172,7 @@ function encodePageToOutput(
 function buildLockedPage(attemptedLevel: number, maxAllowed: number, lang?: Lang): PageSource {
   return {
     id: localizedId(`fantome/locked-${attemptedLevel}`, lang),
-    status: tr(lang, '3615 FANTOME          RELAIS SCELLE', statusEn('3615 FANTOME', 'SEALED RELAY')),
+    status: tr(lang, '3615 FANTOME          RELAIS SCELLE', statusEn('3615 GHOST', 'SEALED RELAY')),
     rows: [
       {
         row: 1,
@@ -220,13 +227,13 @@ function buildLockedPage(attemptedLevel: number, maxAllowed: number, lang?: Lang
         row: 19,
         col: 2,
         segments: [
-          { text: ' SUITE ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
+          { text: tr(lang, ' SUITE ', ' NEXT '), fg: COLOURS.BLACK, bg: COLOURS.CYAN },
           {
             text: tr(lang, ` ouvrir niveau ${maxAllowed} `, ` open level ${maxAllowed} `),
             fg: COLOURS.WHITE,
             bg: COLOURS.BLACK,
           },
-          { text: ' SOMMAIRE ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
+          { text: tr(lang, ' SOMMAIRE ', ' MENU '), fg: COLOURS.BLACK, bg: COLOURS.CYAN },
         ],
       },
     ],
@@ -256,7 +263,7 @@ function buildAnswerPage(level: ManifestLevel, isRetry: boolean, lang?: Lang): P
     status: tr(
       lang,
       `3615 FANTOME - ${level.id}       IDENTIFICATION`,
-      statusEn(`3615 FANTOME - ${level.id}`, 'CODE ENTRY'),
+      statusEn(`3615 GHOST - ${level.id}`, 'CODE ENTRY'),
     ),
     rows: [
       {
@@ -308,7 +315,7 @@ function buildAnswerPage(level: ManifestLevel, isRetry: boolean, lang?: Lang): P
         segments: [
           {
             text: isRetry
-              ? tr(lang, 'ignorés) ou réécoutez avec RETOUR :', 'ignored) or replay with RETOUR:')
+              ? tr(lang, 'ignorés) ou réécoutez avec RETOUR :', 'ignored) or replay with BACK:')
               : tr(lang, '(majuscules et accents ignorés) :', '(case and accents ignored):'),
             fg: COLOURS.CYAN,
           },
@@ -329,9 +336,9 @@ function buildAnswerPage(level: ManifestLevel, isRetry: boolean, lang?: Lang): P
         row: 20,
         col: 2,
         segments: [
-          { text: ' ENVOI ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
+          { text: tr(lang, ' ENVOI ', ' SEND '), fg: COLOURS.BLACK, bg: COLOURS.GREEN },
           { text: tr(lang, ' valider ', ' validate '), fg: COLOURS.WHITE, bg: COLOURS.BLACK },
-          { text: ' RETOUR ', fg: COLOURS.BLACK, bg: COLOURS.YELLOW },
+          { text: tr(lang, ' RETOUR ', ' BACK '), fg: COLOURS.BLACK, bg: COLOURS.YELLOW },
           { text: tr(lang, ' réécouter', ' replay'), fg: COLOURS.WHITE, bg: COLOURS.BLACK },
         ],
       },
@@ -361,7 +368,7 @@ function buildSuccessPage(
     status: tr(
       lang,
       `3615 FANTOME - ${level.id}          DEVERROUILLE`,
-      statusEn(`3615 FANTOME - ${level.id}`, 'UNLOCKED'),
+      statusEn(`3615 GHOST - ${level.id}`, 'UNLOCKED'),
     ),
     rows: [
       {
@@ -431,7 +438,7 @@ function buildSuccessPage(
         row: 19,
         col: 2,
         segments: [
-          { text: ' SUITE ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
+          { text: tr(lang, ' SUITE ', ' NEXT '), fg: COLOURS.BLACK, bg: COLOURS.GREEN },
           {
             text: hasNextLevel
               ? tr(lang, ' niveau suivant ', ' next level ')
@@ -439,7 +446,7 @@ function buildSuccessPage(
             fg: COLOURS.WHITE,
             bg: COLOURS.BLACK,
           },
-          { text: ' SOMMAIRE ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
+          { text: tr(lang, ' SOMMAIRE ', ' MENU '), fg: COLOURS.BLACK, bg: COLOURS.GREEN },
         ],
       },
     ],
@@ -453,7 +460,7 @@ function buildLevelHintPage(level: ManifestLevel, lang?: Lang): PageSource {
     status: tr(
       lang,
       `3615 FANTOME - INDICE ${level.id}     AIDE RADIO`,
-      statusEn(`3615 FANTOME - HINT ${level.id}`, 'RADIO HELP'),
+      statusEn(`3615 GHOST - HINT ${level.id}`, 'RADIO HELP'),
     ),
     rows: [
       {
@@ -487,13 +494,13 @@ function buildLevelHintPage(level: ManifestLevel, lang?: Lang): PageSource {
         row: 21,
         col: 2,
         segments: [
-          { text: ' RETOUR ', fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
+          { text: tr(lang, ' RETOUR ', ' BACK '), fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
           {
             text: tr(lang, ' revenir au niveau ', ' back to the level '),
             fg: COLOURS.WHITE,
             bg: COLOURS.BLACK,
           },
-          { text: ' SOMMAIRE ', fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
+          { text: tr(lang, ' SOMMAIRE ', ' MENU '), fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
         ],
       },
     ],
@@ -538,13 +545,13 @@ export function createFantomeService(
     return encodePageToOutput(page, lang, { downloadWav: downloadMeta(lvl, lang) });
   }
 
-  // The recording itself stays French in every language.
+  // English mode plays the English recording (French when the level has none).
   function receivingOutput(levelIndex: number, lang?: Lang): ServiceOutput {
     const lvl = levels[clampIndex(levelIndex)];
     return {
       pageId: `fantome/rx-${lvl.id.toLowerCase()}`,
       bytes: new Uint8Array([0x0c]),
-      playWav: `/${lvl.wav.replace(/^\/+/, '')}`,
+      playWav: `/${levelRecording(lvl, lang).wav.replace(/^\/+/, '')}`,
       downloadWav: downloadMeta(lvl, lang),
     };
   }
@@ -764,11 +771,13 @@ export function createFantomeService(
           const idx = clampIndex(state.view.levelIndex);
           const lvl = levels[idx];
           if (input.key === 'Envoi') {
-            const matched = checkFantomeCodeSync(
-              input.text,
-              manifest.salt,
-              lvl.codeHash,
-            );
+            // English mode accepts the English code and also the French one (a French player in
+            // English mode is not stuck); French mode checks the French hash only.
+            const matched =
+              checkFantomeCodeSync(input.text, manifest.salt, lvl.codeHash) ||
+              (lang === 'en' &&
+                lvl.en !== undefined &&
+                checkFantomeCodeSync(input.text, manifest.salt, lvl.en.codeHash));
             if (matched) {
               const nextUnlocked = Math.min(
                 levels.length,

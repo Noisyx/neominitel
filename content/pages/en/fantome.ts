@@ -10,8 +10,7 @@ import {
   FANTOME_STORY_L5_PAGE,
 } from '../fantome';
 
-// The Minitel function keys keep their real French labels (ENVOI, SUITE, GUIDE, SOMMAIRE...).
-// The level recordings stay French: the pages say so where it matters.
+// The level recordings have English versions (L<n>.en.wav with English codes).
 
 /** Status line of exactly 40 characters: `left`, spaces, `right`. */
 function status(left: string, right: string): string {
@@ -25,14 +24,14 @@ function bar(text: string, width = 40): string {
 
 export const FANTOME_ACCUEIL_PAGE_EN: PageSource = {
   id: `${FANTOME_ACCUEIL_PAGE.id}@en`,
-  status: status('3615 FANTOME', 'DARK FREQUENCY'),
+  status: status('3615 GHOST', 'DARK FREQUENCY'),
   mosaics: FANTOME_ACCUEIL_PAGE.mosaics,
   rows: [
     {
       row: 1,
       col: 1,
       segments: [
-        { text: bar(' 3615 FANTOME - HAUNTED P.T.T. FILES'), fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
+        { text: bar(' 3615 GHOST - HAUNTED P.T.T. FILES'), fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
       ],
     },
     { row: 3, col: 9, segments: [{ text: 'June 30, 2012, midnight: the', fg: COLOURS.MAGENTA }] },
@@ -51,7 +50,7 @@ export const FANTOME_ACCUEIL_PAGE_EN: PageSource = {
       row: 23,
       col: 2,
       segments: [
-        { text: ' SUITE ', fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
+        { text: ' NEXT ', fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
         { text: ' continue   ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
         { text: ' GUIDE ', fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
         { text: ' manual', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
@@ -62,7 +61,7 @@ export const FANTOME_ACCUEIL_PAGE_EN: PageSource = {
 
 export const FANTOME_STORY_L1_PAGE_EN: PageSource = {
   id: `${FANTOME_STORY_L1_PAGE.id}@en`,
-  status: status('3615 FANTOME - LEVEL 1', 'CONTACT'),
+  status: status('3615 GHOST - LEVEL 1', 'CONTACT'),
   mosaics: FANTOME_STORY_L1_PAGE.mosaics,
   rows: [
     {
@@ -89,7 +88,7 @@ export const FANTOME_STORY_L1_PAGE_EN: PageSource = {
       row: 20,
       col: 2,
       segments: [
-        { text: ' ENVOI ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
+        { text: ' SEND ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
         { text: ' tune in ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
         { text: ' GUIDE ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
         { text: ' hint', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
@@ -101,7 +100,7 @@ export const FANTOME_STORY_L1_PAGE_EN: PageSource = {
 
 export const FANTOME_STORY_L2_PAGE_EN: PageSource = {
   id: `${FANTOME_STORY_L2_PAGE.id}@en`,
-  status: status('3615 FANTOME - LEVEL 2', 'NOISE'),
+  status: status('3615 GHOST - LEVEL 2', 'NOISE'),
   mosaics: FANTOME_STORY_L2_PAGE.mosaics,
   rows: [
     {
@@ -127,7 +126,7 @@ export const FANTOME_STORY_L2_PAGE_EN: PageSource = {
       row: 20,
       col: 2,
       segments: [
-        { text: ' ENVOI ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
+        { text: ' SEND ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
         { text: ' tune L2    ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
         { text: ' GUIDE ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
         { text: ' hint', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
@@ -139,7 +138,7 @@ export const FANTOME_STORY_L2_PAGE_EN: PageSource = {
 
 export const FANTOME_STORY_L3_PAGE_EN: PageSource = {
   id: `${FANTOME_STORY_L3_PAGE.id}@en`,
-  status: status('3615 FANTOME - LEVEL 3', 'DETUNED'),
+  status: status('3615 GHOST - LEVEL 3', 'DETUNED'),
   mosaics: FANTOME_STORY_L3_PAGE.mosaics,
   rows: [
     {
@@ -166,7 +165,7 @@ export const FANTOME_STORY_L3_PAGE_EN: PageSource = {
       row: 20,
       col: 2,
       segments: [
-        { text: ' ENVOI ', fg: COLOURS.BLACK, bg: COLOURS.YELLOW },
+        { text: ' SEND ', fg: COLOURS.BLACK, bg: COLOURS.YELLOW },
         { text: ' tune L3    ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
         { text: ' GUIDE ', fg: COLOURS.BLACK, bg: COLOURS.YELLOW },
         { text: ' hint', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
@@ -178,7 +177,7 @@ export const FANTOME_STORY_L3_PAGE_EN: PageSource = {
 
 export const FANTOME_STORY_L4_PAGE_EN: PageSource = {
   id: `${FANTOME_STORY_L4_PAGE.id}@en`,
-  status: status('3615 FANTOME - LEVEL 4', 'WHISPER'),
+  status: status('3615 GHOST - LEVEL 4', 'WHISPER'),
   mosaics: FANTOME_STORY_L4_PAGE.mosaics,
   rows: [
     {
@@ -205,7 +204,7 @@ export const FANTOME_STORY_L4_PAGE_EN: PageSource = {
       row: 20,
       col: 2,
       segments: [
-        { text: ' ENVOI ', fg: COLOURS.WHITE, bg: COLOURS.RED },
+        { text: ' SEND ', fg: COLOURS.WHITE, bg: COLOURS.RED },
         { text: ' tune L4    ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
         { text: ' GUIDE ', fg: COLOURS.WHITE, bg: COLOURS.RED },
         { text: ' hint', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
@@ -217,7 +216,7 @@ export const FANTOME_STORY_L4_PAGE_EN: PageSource = {
 
 export const FANTOME_STORY_L5_PAGE_EN: PageSource = {
   id: `${FANTOME_STORY_L5_PAGE.id}@en`,
-  status: status('3615 FANTOME - LEVEL 5', 'RETURN VOICE'),
+  status: status('3615 GHOST - LEVEL 5', 'RETURN VOICE'),
   mosaics: FANTOME_STORY_L5_PAGE.mosaics,
   rows: [
     {
@@ -242,7 +241,7 @@ export const FANTOME_STORY_L5_PAGE_EN: PageSource = {
       row: 20,
       col: 2,
       segments: [
-        { text: ' ENVOI ', fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
+        { text: ' SEND ', fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
         { text: ' listen L5  ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
         { text: ' GUIDE ', fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
         { text: ' hint', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
@@ -254,7 +253,7 @@ export const FANTOME_STORY_L5_PAGE_EN: PageSource = {
 
 export const FANTOME_GUIDE_PAGE_EN: PageSource = {
   id: `${FANTOME_GUIDE_PAGE.id}@en`,
-  status: status('3615 FANTOME - GUIDE', 'RADIO HELP'),
+  status: status('3615 GHOST - GUIDE', 'RADIO HELP'),
   rows: [
     {
       row: 1,
@@ -263,7 +262,7 @@ export const FANTOME_GUIDE_PAGE_EN: PageSource = {
     },
     { row: 4, col: 2, segments: [{ text: 'Each ghost hides a password in an', fg: COLOURS.YELLOW }] },
     { row: 5, col: 2, segments: [{ text: 'altered audio transmission.', fg: COLOURS.YELLOW }] },
-    { row: 6, col: 2, segments: [{ text: '(French recordings: no accents needed)', fg: COLOURS.CYAN }] },
+    { row: 6, col: 2, segments: [{ text: '(case does not matter when you type)', fg: COLOURS.CYAN }] },
     { row: 8, col: 2, segments: [{ text: 'If the whole page looks unreadable:', fg: COLOURS.MAGENTA }] },
     { row: 9, col: 3, segments: [{ text: 'turn on Auto tuning (threshold)', fg: COLOURS.WHITE }] },
     { row: 10, col: 3, segments: [{ text: 'to compensate the shift in Hz.', fg: COLOURS.WHITE }] },
@@ -276,8 +275,8 @@ export const FANTOME_GUIDE_PAGE_EN: PageSource = {
       row: 21,
       col: 2,
       segments: [
-        { text: ' SOMMAIRE ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
-        { text: ' back to the FANTOME archives', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+        { text: ' MENU ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
+        { text: ' back to the GHOST archives', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
       ],
     },
   ],
@@ -285,7 +284,7 @@ export const FANTOME_GUIDE_PAGE_EN: PageSource = {
 
 export const FANTOME_FINAL_PAGE_EN: PageSource = {
   id: `${FANTOME_FINAL_PAGE.id}@en`,
-  status: status('3615 FANTOME - EPILOGUE', 'CLEAR DAWN'),
+  status: status('3615 GHOST - EPILOGUE', 'CLEAR DAWN'),
   mosaics: FANTOME_FINAL_PAGE.mosaics,
   rows: [
     {
@@ -319,8 +318,8 @@ export const FANTOME_FINAL_PAGE_EN: PageSource = {
       row: 21,
       col: 2,
       segments: [
-        { text: ' SOMMAIRE ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
-        { text: ' replay the FANTOME archives', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+        { text: ' MENU ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
+        { text: ' replay the GHOST archives', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
       ],
     },
   ],

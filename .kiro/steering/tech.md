@@ -26,7 +26,7 @@ inclusion: always
 - Signals are `Float32Array`; bytes are `Uint8Array` holding 7-bit values. No allocation in per-sample hot loops.
 - Time is tracked as exact cumulative real time (double) and converted to samples at the last step, so rounding never accumulates.
 - Determinism: same input gives the same output, whatever the chunk boundaries. Tests and generated levels use a seeded RNG.
-- Code and specs in English; user-facing text (pages, UI) in French **and English** (spec `i18n`). French is the original and the default on a French browser. UI texts are written in place as `tr('français', 'English')`; English static pages live in `content/pages/en/` with the id `<french id>@en`. Every new page or UI text needs both languages. The FANTOME level recordings stay French.
+- Code and specs in English; user-facing text (pages, UI) in French **and English** (spec `i18n`). French is the original and the default on a French browser. UI texts are written in place as `tr('français', 'English')`; English static pages live in `content/pages/en/` with the id `<french id>@en`. Every new page or UI text needs both languages. In English, key names, service codes and the FANTOME level recordings are English too (`L<n>.en.wav`); French stays byte-identical.
 
 ## Testing policy
 - Every correctness property in a spec's `design.md` has a fast-check test named after it (e.g. `M1 modulate-demodulate round-trip`).

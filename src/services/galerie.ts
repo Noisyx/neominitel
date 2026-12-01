@@ -3,6 +3,7 @@
 import { GALERIE_VIDE_PAGE } from '../../content/pages/galerie';
 import { ACCENT_BY_CHAR, COLOURS, encodePage, type PageSource } from '../videotex';
 import { localizedId, localizePage, tr } from './localize';
+import { serviceCode } from './service-names';
 import type { SharedGallery } from './share-codec';
 import type { InputFieldSpec, Lang, Service, ServiceInput, ServiceOutput } from './types';
 
@@ -47,9 +48,9 @@ export function buildGalerieMenuPage(g: SharedGallery, lang?: Lang): PageSource 
   const title = toVideotexText(g.title || tr(lang, 'Galerie partagée', 'Shared gallery'), 30);
   return {
     id: localizedId('galerie/menu', lang),
-    status: `3615 GALERIE  ${String(g.pages.length).padStart(2, ' ')} PAGE${g.pages.length > 1 ? 'S' : ' '}`.padEnd(40, ' ').slice(0, 40),
+    status: `3615 ${serviceCode('GALERIE', lang)}  ${String(g.pages.length).padStart(2, ' ')} PAGE${g.pages.length > 1 ? 'S' : ' '}`.padEnd(40, ' ').slice(0, 40),
     rows: [
-      { row: 1, col: 1, segments: [{ text: ' 3615 GALERIE                           ', fg: COLOURS.BLACK, bg: COLOURS.MAGENTA }] },
+      { row: 1, col: 1, segments: [{ text: ` 3615 ${serviceCode('GALERIE', lang)}`.padEnd(40), fg: COLOURS.BLACK, bg: COLOURS.MAGENTA }] },
       { row: 3, col: 2, segments: [{ text: title, fg: COLOURS.YELLOW }] },
       { row: 4, col: 2, segments: [{ text: tr(lang, 'reçue dans un lien, sans serveur', 'received in a link, no server'), fg: COLOURS.CYAN }] },
       ...g.pages.map((p, i) => ({
@@ -64,13 +65,13 @@ export function buildGalerieMenuPage(g: SharedGallery, lang?: Lang): PageSource 
         row: 20,
         col: 2,
         segments: [
-          { text: ' SUITE ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
+          { text: tr(lang, ' SUITE ', ' NEXT '), fg: COLOURS.BLACK, bg: COLOURS.CYAN },
           { text: tr(lang, ' feuilleter ', ' browse '), fg: COLOURS.WHITE, bg: COLOURS.BLACK },
-          { text: ' RETOUR ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
+          { text: tr(lang, ' RETOUR ', ' BACK '), fg: COLOURS.BLACK, bg: COLOURS.CYAN },
           { text: tr(lang, ' précédente', ' previous'), fg: COLOURS.WHITE, bg: COLOURS.BLACK },
         ],
       },
-      { row: 22, col: 2, segments: [{ text: tr(lang, 'Numéro + ENVOI : ..', 'Number + ENVOI : ..'), fg: COLOURS.YELLOW }] },
+      { row: 22, col: 2, segments: [{ text: tr(lang, 'Numéro + ENVOI : ..', 'Number + SEND :  ..'), fg: COLOURS.YELLOW }] },
     ],
   };
 }
