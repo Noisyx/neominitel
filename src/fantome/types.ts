@@ -37,6 +37,15 @@ export type LevelDamage =
       readonly ebN0Db: number;
     };
 
+/** English variant of a level: own transmission page, secret code and seed. Damage is shared. */
+export interface LevelSourceEn {
+  readonly transmissionPage: string;
+  readonly code: string;
+  readonly seed: number;
+  /** Level 5 only: English decoy page id (`fantome/decoy-l5@en`). */
+  readonly decoyPage?: string;
+}
+
 export interface LevelSource {
   readonly id: FantomeLevelId;
   readonly title: string;
@@ -48,6 +57,15 @@ export interface LevelSource {
   readonly damage: LevelDamage;
   readonly feature: FantomeFeature;
   readonly seed: number;
+  /** Optional English recording (3615 GHOST in English mode). */
+  readonly en?: LevelSourceEn;
+}
+
+/** English recording of a level in the manifest (same salt as the French code hash). */
+export interface ManifestLevelEn {
+  readonly wav: string;
+  readonly codeHash: string;
+  readonly seedUsed: number;
 }
 
 export interface ManifestLevel {
@@ -59,6 +77,8 @@ export interface ManifestLevel {
   readonly feature: FantomeFeature;
   readonly codeHash: string;
   readonly seedUsed: number;
+  /** English recording; absent: English mode falls back to the French recording. */
+  readonly en?: ManifestLevelEn;
 }
 
 export interface FantomeManifest {

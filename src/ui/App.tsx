@@ -20,6 +20,7 @@ import {
   basePageId,
   connectRouter,
   getServiceById,
+  serviceCode,
   stepRouterChar,
   stepRouterKey,
   stepRouterSetInput,
@@ -140,7 +141,11 @@ export function App(): ReactElement {
 
   useEffect(() => {
     saveLang(browserStorage(), state.lang);
-    if (typeof document !== 'undefined') document.documentElement.lang = state.lang;
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = state.lang;
+      document.title =
+        state.lang === 'en' ? 'NeoMinitel — 3615 by sound' : 'NeoMinitel — 3615 par le son';
+    }
   }, [state.lang]);
 
   const handleSetLang = useCallback(
@@ -458,7 +463,7 @@ export function App(): ReactElement {
     stopAllPipelines();
     dispatch({ type: 'MIC_ASKING' });
 
-    const captureRes = await startMicrophoneCapture();
+    const captureRes = await startMicrophoneCapture(stateRef.current.lang);
     // Guard against mode switch while user was answering the browser prompt
     if (stateRef.current.mode !== 'Ecoute') {
       if (captureRes.ok) {
@@ -615,7 +620,10 @@ export function App(): ReactElement {
             return;
           }
           // neominitel-plus 1.3: voice notes and other audio files become a mono WAV first.
-          const converted = await audioFileToWav(new Uint8Array(arrayBuffer));
+          const converted = await audioFileToWav(
+            new Uint8Array(arrayBuffer),
+            stateRef.current.lang,
+          );
           if (stateRef.current.mode !== 'Fichier') {
             return;
           }
@@ -1048,7 +1056,7 @@ export function App(): ReactElement {
     }
     if (backCaptureRef.current) return;
     let cancelled = false;
-    void startMicrophoneCapture().then((res) => {
+    void startMicrophoneCapture(stateRef.current.lang).then((res) => {
       if (cancelled) {
         if (res.ok) res.value.stop();
         return;
@@ -1270,7 +1278,7 @@ export function App(): ReactElement {
 
   const currentField = activeInputSpec(state.router);
   const serviceBadge = state.router
-    ? `3615 ${state.router.activeServiceId}`
+    ? `3615 ${serviceCode(state.router.activeServiceId, state.lang)}`
     : state.mode === 'Ecoute'
       ? tr('Écoute micro', 'Mic listening')
       : tr('Veille', 'Standby');
@@ -1560,7 +1568,7 @@ export function App(): ReactElement {
                   aria-pressed={state.voteOn}
                   title={tr(
                     'Répare la page en combinant plusieurs écoutes (touche Répétition)',
-                    'Repairs the page by combining several receptions (Répétition key)',
+                    'Repairs the page by combining several receptions (Repeat key)',
                   )}
                   onClick={handleToggleVote}
                 >
@@ -1597,7 +1605,7 @@ export function App(): ReactElement {
                           aria-pressed={state.router?.activeServiceId === svcId}
                           onClick={() => handleQuickLaunchService(svcId)}
                         >
-                          3615 {svcId}
+                          3615 {serviceCode(svcId, state.lang)}
                         </button>
                       ))}
                     </div>

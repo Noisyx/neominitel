@@ -52,7 +52,7 @@ export function StartScreen({
           className="nm-btn nm-btn-connexion"
           onClick={onConnect}
         >
-          {isServer ? tr('Connexion (Diffuser)', 'Connexion (Broadcast)') : 'Connexion'}
+          {isServer ? tr('Connexion (Diffuser)', 'Connect (Broadcast)') : tr('Connexion', 'Connect')}
         </button>
         <span className="nm-kbd-hint">{tr('Touche Entrée ou Fin', 'Press Enter or End')}</span>
       </div>

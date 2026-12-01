@@ -16,7 +16,7 @@ import { CHANNELS, FRAME } from '../../modem';
 import { COLOUR_PALETTE_RGB, imageToMosaic } from '../../videotex';
 import { encodeShareLink, type SharedChallenge } from '../../services/share-codec';
 import type { GalleryStorage } from '../gallery-store';
-import { useTr } from '../i18n';
+import { useLang, useTr } from '../i18n';
 import { ChallengePanel, defaultShareBase, GalleryPanel, LinkResult } from './SharePanels';
 
 /** French colour names, indexed by Videotex colour code. */
@@ -86,10 +86,10 @@ export function LibreEditor({ onSend, onExportWav, shareBaseUrl, onTryChallenge,
   const tr = useTr();
   const colourName = (i: number): string => tr(LIBRE_COLOUR_NAMES[i], LIBRE_COLOUR_NAMES_EN[i]);
   const [draft, setDraft] = useState<LibreDraft>(() =>
-    setTextLines(createBlankDraft(), [{ row: 1, text: tr(' MA PAGE 3615 LIBRE', ' MY 3615 LIBRE PAGE'), fg: 6 }]),
+    setTextLines(createBlankDraft(), [{ row: 1, text: tr(' MA PAGE 3615 LIBRE', ' MY 3615 STUDIO PAGE'), fg: 6 }]),
   );
   const [lines, setLines] = useState<LibreTextLine[]>([
-    { row: 1, text: tr(' MA PAGE 3615 LIBRE', ' MY 3615 LIBRE PAGE'), fg: 6 },
+    { row: 1, text: tr(' MA PAGE 3615 LIBRE', ' MY 3615 STUDIO PAGE'), fg: 6 },
   ]);
   const [pen, setPen] = useState(7);
   const [tool, setTool] = useState<Tool>('pen');
@@ -99,7 +99,8 @@ export function LibreEditor({ onSend, onExportWav, shareBaseUrl, onTryChallenge,
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
 
-  const bytes = useMemo(() => encodeDraft(draft), [draft]);
+  const lang = useLang();
+  const bytes = useMemo(() => encodeDraft(draft, lang), [draft, lang]);
 
   useEffect(() => {
     const ctx = canvasRef.current?.getContext('2d');
@@ -186,9 +187,9 @@ export function LibreEditor({ onSend, onExportWav, shareBaseUrl, onTryChallenge,
   const seconds = bytes ? bytes.length / CHARS_PER_SECOND : 0;
 
   return (
-    <section className="nm-libre" aria-label={tr('Atelier 3615 LIBRE', '3615 LIBRE workshop')}>
+    <section className="nm-libre" aria-label={tr('Atelier 3615 LIBRE', '3615 STUDIO workshop')}>
       <div className="nm-libre-head">
-        <h2 className="nm-hud-title">{tr('3615 LIBRE · Atelier de page', '3615 LIBRE · Page workshop')}</h2>
+        <h2 className="nm-hud-title">{tr('3615 LIBRE · Atelier de page', '3615 STUDIO · Page workshop')}</h2>
         <span className="nm-hud-card-meta">
           {bytes
             ? tr(

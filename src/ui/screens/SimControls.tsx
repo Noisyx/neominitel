@@ -58,7 +58,7 @@ export function SimControls({
           {disabled
             ? tr(
                 'Simulateur suspendu (transmission hantée FANTOME ou DEFI en lecture)',
-                'Simulator paused (haunted FANTOME or DEFI transmission playing)',
+                'Simulator paused (haunted GHOST or DARE transmission playing)',
               )
             : tr('Simulateur de ligne (mode Seul)', 'Line simulator (Solo mode)')}
         </span>

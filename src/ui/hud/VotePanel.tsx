@@ -48,7 +48,7 @@ export function VotePanel({ voteOn, summary }: VotePanelProps): ReactElement {
             {voteOn
               ? tr(
                   'Touche Répétition (Alt+R) pour combiner plusieurs écoutes',
-                  'Press Répétition (Alt+R) to combine several receptions',
+                  'Press Repeat (Alt+R) to combine several receptions',
                 )
               : tr('Vote majoritaire désactivé', 'Majority vote off')}
           </span>

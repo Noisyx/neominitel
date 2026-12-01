@@ -122,7 +122,7 @@ export function buildChallenge(input: ChallengeInput): ChallengeResult {
     return { ok: false, message: tr(lang, 'Choisissez une hantise.', 'Choose a haunting.') };
   }
   if (!/^[0-9a-f]{32}$/.test(input.salt)) return { ok: false, message: tr(lang, 'Sel invalide.', 'Invalid salt.') };
-  const title = toVideotexText(input.title.trim(), MAX_TITLE_CHARS) || tr(lang, 'Défi FANTOME', 'FANTOME dare');
+  const title = toVideotexText(input.title.trim(), MAX_TITLE_CHARS) || tr(lang, 'Défi FANTOME', 'GHOST dare');
   const hint = Array.from(input.hint.trim()).slice(0, MAX_HINT_CHARS).join('');
 
   let bytes: Uint8Array | null;
@@ -133,7 +133,7 @@ export function buildChallenge(input: ChallengeInput): ChallengeResult {
     const lines = input.draft.lines.filter((l) => l.row !== input.codeRow);
     const withKey = setTextLines(input.draft, [...lines, { row: input.codeRow, text: keyLineText(word, lang), fg: COLOURS.YELLOW }]);
     // setTextLines keeps at most 8 lines: make sure the key line survived.
-    bytes = withKey.lines.some((l) => l.row === input.codeRow) ? encodeDraft(withKey) : null;
+    bytes = withKey.lines.some((l) => l.row === input.codeRow) ? encodeDraft(withKey, lang) : null;
   }
   if (!bytes) {
     return {
@@ -190,12 +190,12 @@ export function buildIntroPage(c: SharedChallenge, lang?: Lang): PageSource {
   const name = hauntingText(h, lang).name;
   return {
     id: localizedId('defi/intro', lang),
-    status: tr(lang, '3615 DEFI            TRANSMISSION HANTEE', '3615 DEFI          HAUNTED TRANSMISSION'),
+    status: tr(lang, '3615 DEFI            TRANSMISSION HANTEE', '3615 DARE          HAUNTED TRANSMISSION'),
     rows: [
       {
         row: 1,
         col: 1,
-        segments: [{ text: tr(lang, ' 3615 DEFI - UN AMI VOUS DEFIE          ', ' 3615 DEFI - A FRIEND DARES YOU'.padEnd(40)), fg: COLOURS.WHITE, bg: COLOURS.RED }],
+        segments: [{ text: tr(lang, ' 3615 DEFI - UN AMI VOUS DEFIE          ', ' 3615 DARE - A FRIEND DARES YOU'.padEnd(40)), fg: COLOURS.WHITE, bg: COLOURS.RED }],
       },
       { row: 4, col: 2, segments: [{ text: c.title, fg: COLOURS.YELLOW }] },
       { row: 7, col: 2, segments: [{ text: tr(lang, 'Un mot secret est caché dans cette', 'A secret word is hidden in this'), fg: COLOURS.WHITE }] },
@@ -207,13 +207,13 @@ export function buildIntroPage(c: SharedChallenge, lang?: Lang): PageSource {
         row: 19,
         col: 2,
         segments: [
-          { text: ' ENVOI ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
+          { text: tr(lang, ' ENVOI ', ' SEND '), fg: COLOURS.BLACK, bg: COLOURS.GREEN },
           { text: tr(lang, ' écouter ', ' listen '), fg: COLOURS.WHITE, bg: COLOURS.BLACK },
           { text: ' GUIDE ', fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
           { text: tr(lang, ' indice', ' hint'), fg: COLOURS.WHITE, bg: COLOURS.BLACK },
         ],
       },
-      { row: 21, col: 2, segments: [{ text: tr(lang, 'SUITE : saisir directement la clef', 'SUITE: type the key directly'), fg: COLOURS.WHITE }] },
+      { row: 21, col: 2, segments: [{ text: tr(lang, 'SUITE : saisir directement la clef', 'NEXT: type the key directly'), fg: COLOURS.WHITE }] },
     ],
   };
 }
@@ -221,7 +221,7 @@ export function buildIntroPage(c: SharedChallenge, lang?: Lang): PageSource {
 export function buildAnswerPage(c: SharedChallenge, retry: boolean, lang?: Lang): PageSource {
   return {
     id: localizedId(retry ? 'defi/faux' : 'defi/saisie', lang),
-    status: tr(lang, '3615 DEFI               IDENTIFICATION', '3615 DEFI                     ANSWER'),
+    status: tr(lang, '3615 DEFI               IDENTIFICATION', '3615 DARE                     ANSWER'),
     rows: [
       {
         row: 1,
@@ -239,7 +239,7 @@ export function buildAnswerPage(c: SharedChallenge, retry: boolean, lang?: Lang)
         segments: [
           {
             text: retry
-              ? tr(lang, 'Réessayez, ou RETOUR pour réécouter.', 'Try again, or RETOUR to listen again.')
+              ? tr(lang, 'Réessayez, ou RETOUR pour réécouter.', 'Try again, or BACK to listen again.')
               : tr(lang, 'Tapez la clef lue dans le signal', 'Type the key read in the signal'),
             fg: COLOURS.WHITE,
           },
@@ -251,9 +251,9 @@ export function buildAnswerPage(c: SharedChallenge, retry: boolean, lang?: Lang)
         row: 20,
         col: 2,
         segments: [
-          { text: ' ENVOI ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
+          { text: tr(lang, ' ENVOI ', ' SEND '), fg: COLOURS.BLACK, bg: COLOURS.GREEN },
           { text: tr(lang, ' valider ', ' submit '), fg: COLOURS.WHITE, bg: COLOURS.BLACK },
-          { text: ' RETOUR ', fg: COLOURS.BLACK, bg: COLOURS.YELLOW },
+          { text: tr(lang, ' RETOUR ', ' BACK '), fg: COLOURS.BLACK, bg: COLOURS.YELLOW },
           { text: tr(lang, ' réécouter', ' listen again'), fg: COLOURS.WHITE, bg: COLOURS.BLACK },
         ],
       },
@@ -264,7 +264,7 @@ export function buildAnswerPage(c: SharedChallenge, retry: boolean, lang?: Lang)
 export function buildSuccessPage(c: SharedChallenge, lang?: Lang): PageSource {
   return {
     id: localizedId('defi/reussi', lang),
-    status: tr(lang, '3615 DEFI                  EXORCISE !', '3615 DEFI                  EXORCISED!'),
+    status: tr(lang, '3615 DEFI                  EXORCISE !', '3615 DARE                  EXORCISED!'),
     rows: [
       {
         row: 1,
@@ -277,13 +277,13 @@ export function buildSuccessPage(c: SharedChallenge, lang?: Lang): PageSource {
         col: 2,
         segments: [{ text: tr(lang, `Vous avez vaincu : ${hauntingOf(c).name}.`, `You defeated: ${hauntingOf(c).nameEn}.`), fg: COLOURS.GREEN }],
       },
-      { row: 10, col: 2, segments: [{ text: tr(lang, 'A votre tour : 3615 LIBRE, dessinez,', 'Your turn: 3615 LIBRE, draw,'), fg: COLOURS.WHITE }] },
+      { row: 10, col: 2, segments: [{ text: tr(lang, 'A votre tour : 3615 LIBRE, dessinez,', 'Your turn: 3615 STUDIO, draw,'), fg: COLOURS.WHITE }] },
       { row: 11, col: 2, segments: [{ text: tr(lang, 'cachez un mot et renvoyez un défi.', 'hide a word and send a dare back.'), fg: COLOURS.WHITE }] },
       {
         row: 20,
         col: 2,
         segments: [
-          { text: ' SOMMAIRE ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
+          { text: tr(lang, ' SOMMAIRE ', ' MENU '), fg: COLOURS.BLACK, bg: COLOURS.GREEN },
           { text: tr(lang, ' revoir le défi', ' see the dare again'), fg: COLOURS.WHITE, bg: COLOURS.BLACK },
         ],
       },
@@ -298,7 +298,7 @@ export function buildHintPage(c: SharedChallenge, lang?: Lang): PageSource {
   const featureLines = wrap(ht.feature, 36, 3);
   return {
     id: localizedId('defi/indice', lang),
-    status: tr(lang, '3615 DEFI                 AIDE RADIO', '3615 DEFI                 RADIO HELP'),
+    status: tr(lang, '3615 DEFI                 AIDE RADIO', '3615 DARE                 RADIO HELP'),
     rows: [
       { row: 1, col: 1, segments: [{ text: tr(lang, ' INDICE DU DEFI                         ', ' DARE HINT'.padEnd(40)), fg: COLOURS.BLACK, bg: COLOURS.MAGENTA }] },
       { row: 3, col: 2, segments: [{ text: tr(lang, 'Le mot de votre ami :', 'Your friend\'s word:'), fg: COLOURS.YELLOW }] },
@@ -309,7 +309,7 @@ export function buildHintPage(c: SharedChallenge, lang?: Lang): PageSource {
         row: 20,
         col: 2,
         segments: [
-          { text: ' RETOUR ', fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
+          { text: tr(lang, ' RETOUR ', ' BACK '), fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
           { text: tr(lang, ' revenir au défi', ' back to the dare'), fg: COLOURS.WHITE, bg: COLOURS.BLACK },
         ],
       },
