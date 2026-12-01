@@ -13,6 +13,7 @@ import { fantomeService } from './fantome';
 import { galerieService } from './galerie';
 import { libreService } from './libre';
 import { mathsService } from './maths';
+import { ENGLISH_SERVICE_ALIASES } from './service-names';
 import { sommaireService } from './sommaire';
 import type {
   InputFieldSpec,
@@ -57,7 +58,10 @@ export function resolveServiceCode(rawInput: string): ServiceId | null {
     .replace(/^3615\s*/, '')
     .trim();
 
-  return (ALL_SERVICE_IDS as readonly string[]).includes(cleaned) ? (cleaned as ServiceId) : null;
+  if ((ALL_SERVICE_IDS as readonly string[]).includes(cleaned)) return cleaned as ServiceId;
+  return Object.prototype.hasOwnProperty.call(ENGLISH_SERVICE_ALIASES, cleaned)
+    ? ENGLISH_SERVICE_ALIASES[cleaned]
+    : null;
 }
 
 export interface RouterState {

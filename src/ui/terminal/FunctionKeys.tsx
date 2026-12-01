@@ -21,20 +21,17 @@ export const MINITEL_KEY_DESCRIPTORS: readonly KeyDescriptor[] = [
   { key: 'Envoi', label: 'Envoi', shortcut: 'Entrée', variant: 'envoi' },
 ] as const;
 
-/**
- * English shortcut label and tooltip description of each key. The key names themselves stay French
- * (they are printed on the real keyboard).
- */
-const KEY_EN: Record<FunctionKey, { shortcut: string; description: string }> = {
-  Sommaire: { shortcut: 'Home', description: 'back to the menu' },
-  Annulation: { shortcut: 'Esc', description: 'cancel the entry' },
-  Retour: { shortcut: 'PgUp', description: 'previous page' },
-  Repetition: { shortcut: 'Alt+R', description: 'repeat the page' },
-  Guide: { shortcut: 'Alt+G', description: 'help' },
-  Correction: { shortcut: 'Backspace', description: 'correct the last character' },
-  Suite: { shortcut: 'PgDn', description: 'next page' },
-  ConnexionFin: { shortcut: 'End', description: 'connect / disconnect' },
-  Envoi: { shortcut: 'Enter', description: 'send the entry' },
+/** English key name, shortcut label and tooltip description of each key. */
+const KEY_EN: Record<FunctionKey, { label: string; shortcut: string; description: string }> = {
+  Sommaire: { label: 'Menu', shortcut: 'Home', description: 'back to the menu' },
+  Annulation: { label: 'Cancel', shortcut: 'Esc', description: 'cancel the entry' },
+  Retour: { label: 'Back', shortcut: 'PgUp', description: 'previous page' },
+  Repetition: { label: 'Repeat', shortcut: 'Alt+R', description: 'repeat the page' },
+  Guide: { label: 'Guide', shortcut: 'Alt+G', description: 'help' },
+  Correction: { label: 'Delete', shortcut: 'Backspace', description: 'correct the last character' },
+  Suite: { label: 'Next', shortcut: 'PgDn', description: 'next page' },
+  ConnexionFin: { label: 'Connect/End', shortcut: 'End', description: 'connect / disconnect' },
+  Envoi: { label: 'Send', shortcut: 'Enter', description: 'send the entry' },
 };
 
 export interface KeyboardEventLike {
@@ -144,11 +141,11 @@ export function FunctionKeys({ online, onPressKey }: FunctionKeysProps): ReactEl
             disabled={disabled}
             title={tr(
               `${item.label} · clavier : ${item.shortcut}`,
-              `${item.label} (${KEY_EN[item.key].description}) · keyboard: ${KEY_EN[item.key].shortcut}`,
+              `${KEY_EN[item.key].label} (${KEY_EN[item.key].description}) · keyboard: ${KEY_EN[item.key].shortcut}`,
             )}
             onClick={() => onPressKey(item.key)}
           >
-            <span className="nm-keycap-label">{item.label}</span>
+            <span className="nm-keycap-label">{tr(item.label, KEY_EN[item.key].label)}</span>
             <kbd className="nm-keycap-shortcut">{tr(item.shortcut, KEY_EN[item.key].shortcut)}</kbd>
           </button>
         );

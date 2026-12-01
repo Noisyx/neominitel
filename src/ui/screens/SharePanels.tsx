@@ -101,7 +101,7 @@ export function GalleryPanel({ bytes, shareBaseUrl, storage }: GalleryPanelProps
     setUrl(link);
     setNotice(
       (await copy(link))
-        ? tr('Lien de la galerie copié : vos amis ouvrent 3615 GALERIE.', 'Gallery link copied: your friends open 3615 GALERIE.')
+        ? tr('Lien de la galerie copié : vos amis ouvrent 3615 GALERIE.', 'Gallery link copied: your friends open 3615 GALLERY.')
         : tr('Copiez le lien ci-dessous.', 'Copy the link below.'),
     );
   }
@@ -181,7 +181,7 @@ export function ChallengePanel({ draft, shareBaseUrl, onTry }: ChallengePanelPro
   const [challenge, setChallenge] = useState<SharedChallenge | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const pageBytes = useMemo(() => encodeDraft(draft)?.length ?? 0, [draft]);
+  const pageBytes = useMemo(() => encodeDraft(draft, lang)?.length ?? 0, [draft, lang]);
 
   function make(): SharedChallenge | null {
     const { salt, seed } = randomSaltAndSeed();
@@ -216,7 +216,7 @@ export function ChallengePanel({ draft, shareBaseUrl, onTry }: ChallengePanelPro
 
   return (
     <fieldset className="nm-libre-lines nm-share-panel">
-      <legend>{tr('Créer un défi FANTOME', 'Create a FANTOME challenge')}</legend>
+      <legend>{tr('Créer un défi FANTOME', 'Create a GHOST challenge')}</legend>
       <div className="nm-libre-row">
         <input type="text" maxLength={MAX_TITLE_CHARS} value={title} aria-label={tr('Titre du défi', 'Challenge title')} onChange={(e) => { setTitle(e.target.value); edit(); }} />
         <input

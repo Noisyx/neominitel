@@ -54,9 +54,11 @@ interface Manifest {
     feature: LevelSource['feature'];
     codeHash: string;                         // hex SHA-256(salt + normalize(code))
     seedUsed: number;
+    en?: { wav: string; codeHash: string; seedUsed: number }; // English recording (i18n spec)
   }[];
 }
 ```
+**English recordings (i18n spec, 2 Dec 2026):** `levels.json` may hold per level an `en` block (`transmissionPage`, `code`, `seed`, `decoyPage` for L5). The generator then also writes `L<n>.en.wav` with the same damage, verification and salt. `--lang fr|en` regenerates one language without touching the other; `--verify-only` checks both. H4 covers the English codes. English seeds are recorded in `docs/calibration.md` (L4 English starts at seed 4169).
 `normalize(s)` = trim, lower case, NFD then remove combining marks, collapse spaces.
 The hash is a deterrent, not real security: codes are short and the salt is public. This is acceptable for a game.
 

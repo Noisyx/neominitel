@@ -4,6 +4,7 @@
 // shared as a link holding its Videotex bytes in the URL fragment (no server).
 import { C0, COLOURS, PAGE_FIRST_ROW, PAGE_LAST_ROW, SCREEN_COLS, encodePage, type MosaicCellChoice, type MosaicSource, type PageSource } from '../videotex';
 import { fromBase64Url, toBase64Url } from './share-codec';
+import type { Lang } from './types';
 
 export const LIBRE_PAGE_ID = 'libre/page';
 export const LIBRE_GRID_COLS = SCREEN_COLS; // 40 cells = 80 blocks
@@ -120,7 +121,7 @@ function isBlank(cell: LibreCell): boolean {
  * horizontal run of non-blank cells with the same (fg, bg); blank cells (black background, no
  * block on) are left to the cleared screen.
  */
-export function draftToPageSource(d: LibreDraft): PageSource {
+export function draftToPageSource(d: LibreDraft, lang?: Lang): PageSource {
   const textRows = new Set(d.lines.map((l) => l.row));
   const mosaics: MosaicSource[] = [];
   for (let r = 0; r < LIBRE_GRID_ROWS; r++) {
@@ -146,15 +147,15 @@ export function draftToPageSource(d: LibreDraft): PageSource {
   }
   return {
     id: LIBRE_PAGE_ID,
-    status: '3615 LIBRE              PAGE PERSONNELLE',
+    status: lang === 'en' ? `3615 STUDIO${' '.repeat(18)}MY OWN PAGE` : '3615 LIBRE              PAGE PERSONNELLE',
     rows: d.lines.map((l) => ({ row: l.row, col: 1, segments: [{ text: l.text, fg: l.fg }] })),
     mosaics,
   };
 }
 
 /** Videotex bytes of a draft, or null when the encoder rejects it. */
-export function encodeDraft(d: LibreDraft): Uint8Array | null {
-  const res = encodePage(draftToPageSource(d));
+export function encodeDraft(d: LibreDraft, lang?: Lang): Uint8Array | null {
+  const res = encodePage(draftToPageSource(d, lang));
   return res.ok ? res.value.bytes : null;
 }
 

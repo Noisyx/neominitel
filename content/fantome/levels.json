@@ -11,7 +11,12 @@
       "kind": "clean"
     },
     "feature": "none",
-    "seed": 1001
+    "seed": 1001,
+    "en": {
+      "transmissionPage": "fantome/tx-l1@en",
+      "code": "Sepulchre",
+      "seed": 1001
+    }
   },
   {
     "id": "L2",
@@ -26,7 +31,12 @@
       "ebN0Db": 13.5
     },
     "feature": "parity",
-    "seed": 2003
+    "seed": 2003,
+    "en": {
+      "transmissionPage": "fantome/tx-l2@en",
+      "code": "Catacomb",
+      "seed": 2003
+    }
   },
   {
     "id": "L3",
@@ -42,7 +52,12 @@
       "ebN0Db": 18
     },
     "feature": "adaptive",
-    "seed": 3001
+    "seed": 3001,
+    "en": {
+      "transmissionPage": "fantome/tx-l3@en",
+      "code": "Ectoplasm",
+      "seed": 3001
+    }
   },
   {
     "id": "L4",
@@ -64,7 +79,12 @@
       }
     },
     "feature": "vote",
-    "seed": 4001
+    "seed": 4001,
+    "en": {
+      "transmissionPage": "fantome/tx-l4@en",
+      "code": "Twilight",
+      "seed": 4169
+    }
   },
   {
     "id": "L5",
@@ -80,6 +100,12 @@
       "ebN0Db": 18
     },
     "feature": "backward",
-    "seed": 5001
+    "seed": 5001,
+    "en": {
+      "transmissionPage": "fantome/tx-l5@en",
+      "code": "Revenant",
+      "seed": 5001,
+      "decoyPage": "fantome/decoy-l5@en"
+    }
   }
 ]

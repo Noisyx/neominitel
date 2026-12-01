@@ -141,7 +141,8 @@ describe('i18n: French / English', () => {
           expect(basePageId(b.pageId)).toBe(a.pageId);
           expect(b.input).toEqual(a.input);
           expect(b.testPattern).toEqual(a.testPattern);
-          expect(b.playWav).toEqual(a.playWav);
+          // English mode plays the `.en.wav` recording of the same level (I9 in i18n-fantome.test.ts).
+          expect(b.playWav?.replace(/\.en\.wav$/, '.wav')).toEqual(a.playWav);
           if (!isLanguageFree(b)) {
             expect(b.pageId.endsWith(EN_ID_SUFFIX), b.pageId).toBe(true);
             if (b.playHaunted === undefined && a.bytes.length > 1) expect(b.bytes.length, b.pageId).toBeGreaterThan(1);
