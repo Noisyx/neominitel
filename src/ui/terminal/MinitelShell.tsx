@@ -6,9 +6,9 @@ import { useTr } from '../i18n';
 export const CRT_MAX_HEIGHT_VAR = '--nm-crt-max-h';
 
 /**
- * Height left for the CRT so that the terminal ends at the bottom of the window: the window
- * height minus what sits above the terminal frame, the frame's own chrome (brow, bezel, chin,
- * input bar, keypad...) and the page's bottom padding. Pure, for tests.
+ * Height left for the CRT in the visible viewport: viewport height minus the visible space above
+ * the terminal frame, the frame's own chrome (brow, bezel, chin, input bar, keypad...) and the
+ * page's bottom padding. Pure, for tests.
  */
 export function availableCrtHeight(m: {
   windowHeight: number;
@@ -54,7 +54,7 @@ function useFitCrtToWindow(shellRef: RefObject<HTMLElement>): void {
       const visualHeight = window.visualViewport?.height ?? layoutHeight;
       return availableCrtHeight({
         windowHeight: Math.min(layoutHeight, visualHeight),
-        frameTop: frame.getBoundingClientRect().top + window.scrollY,
+        frameTop: Math.max(0, frame.getBoundingClientRect().top),
         frameHeight: frame.getBoundingClientRect().height,
         crtHeight: crt.getBoundingClientRect().height,
         bottomPadding,
