@@ -355,20 +355,15 @@ body {
   outline: none;
 }
 
-/* Minitel 1 inspired hardware terminal: large & centered by default, generous side-by-side when lab opens.
-   The chassis narrows with the tube: --nm-crt-max-h (MinitelShell) is the height budget for the CRT,
-   and 60px is the horizontal chrome (frame + bezel padding and borders) around the glass. Without this
-   coupling a height-limited tube shrank alone inside a full-width casing, leaving black bars each side. */
+/* Minitel 1 inspired hardware terminal: large & centered by default, generous side-by-side when lab opens */
 .nm-shell {
   position: relative;
   width: 100%;
-  /* Centered in its grid column when the height budget narrows it below the column's floor. */
-  justify-self: center;
-  max-width: min(640px, max(420px, calc(var(--nm-crt-max-h, calc(100svh - 320px)) * 1.28 + 60px)));
+  max-width: 640px;
 }
 
 .nm-workspace[data-hud-open='false'] .nm-shell {
-  max-width: min(780px, max(420px, calc(var(--nm-crt-max-h, calc(100svh - 320px)) * 1.28 + 60px)));
+  max-width: 780px;
 }
 
 .nm-shell-frame {
