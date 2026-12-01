@@ -1561,6 +1561,16 @@ body {
     gap: 6px;
   }
 
+  /* Icon only on phones: the label would wrap the top bar and cost the Minitel a row of height. */
+  .nm-topbar > .nm-fullscreen-btn .nm-fullscreen-label {
+    display: none;
+  }
+
+  .nm-topbar > .nm-fullscreen-btn {
+    min-height: 32px;
+    padding: 0 10px;
+  }
+
   .nm-topbar > .nm-modebar {
     grid-column: 1 / -1;
     display: flex;
@@ -1777,6 +1787,15 @@ body {
   width: 100%;
   font-family: var(--nm-font-mono);
   font-size: 11px;
+}
+
+/* Fullscreen toggle: gives the height-budgeted CRT the vertical room it needs. */
+.nm-fullscreen-btn {
+  flex-shrink: 0;
+}
+
+.nm-fullscreen-btn[aria-pressed='true'] {
+  border-color: rgba(229, 184, 75, 0.45);
 }
 
 /* i18n: FR / EN switch, always visible next to the brand (also on phones) */

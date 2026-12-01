@@ -1128,6 +1128,41 @@ export function App(): ReactElement {
     dispatch({ type: 'TOGGLE_HUD_VISIBLE' });
   }, []);
 
+  // Fullscreen: hiding the browser chrome gives the CRT the height it needs to fill its casing
+  // (the tube is height-budgeted, see MinitelShell). Escape leaves fullscreen, so the Minitel
+  // Annulation key (Esc) also exits it — F11 works too, as on any page.
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+    const onChange = (): void => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onChange);
+    document.addEventListener('webkitfullscreenchange', onChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange);
+      document.removeEventListener('webkitfullscreenchange', onChange);
+    };
+  }, []);
+
+  const handleToggleFullscreen = useCallback((): void => {
+    if (typeof document === 'undefined') return;
+    if (document.fullscreenElement) {
+      void document.exitFullscreen?.().catch(() => {});
+      return;
+    }
+    const root = document.documentElement as HTMLElement & {
+      requestFullscreen?: () => Promise<void>;
+      webkitRequestFullscreen?: () => Promise<void>;
+    };
+    const request = root.requestFullscreen ?? root.webkitRequestFullscreen;
+    if (request) {
+      try {
+        Promise.resolve(request.call(root)).catch(() => {});
+      } catch {
+        // refused (iframe without allow-fullscreen, lock screen...): stay windowed
+      }
+    }
+  }, []);
+
   const handleChangeSim = useCallback(
     (nextSim: SimParams): void => {
       stateRef.current = { ...stateRef.current, sim: nextSim };
@@ -1392,6 +1427,27 @@ export function App(): ReactElement {
             EN
           </button>
         </div>
+
+        <button
+          type="button"
+          className="nm-btn nm-fullscreen-btn"
+          aria-pressed={isFullscreen}
+          title={tr('Masque les barres du navigateur : le terminal gagne la hauteur qui lui manque', 'Hides the browser bars: the terminal gains the height it was missing')}
+          onClick={handleToggleFullscreen}
+        >
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            {isFullscreen ? (
+              <path d="M6 2v4H2M10 14v-4h4M6 2 2 6M14 10l-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            ) : (
+              <path d="M2 6V2h4M14 10v4h-4M2 6l4-4M14 10l-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            )}
+          </svg>
+          {isFullscreen ? (
+            <span className="nm-fullscreen-label">{tr('Quitter le plein écran', 'Exit fullscreen')}</span>
+          ) : (
+            <span className="nm-fullscreen-label">{tr('Plein écran', 'Fullscreen')}</span>
+          )}
+        </button>
 
         <button
           type="button"

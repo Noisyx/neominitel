@@ -172,6 +172,7 @@ describe('neominitel-app Task 1 & 5: App shell, MinitelShell, ScreenCanvas, Star
 
     expect(html).toContain('30 juin 2012 : la France débranche le Minitel.');
     expect(html).toContain('Connexion');
+    expect(html).toContain('Plein écran');
     expect(html).toContain('Son : Activé');
     expect(html).toContain('Palette : Couleur');
     expect(html).toContain('<svg');
