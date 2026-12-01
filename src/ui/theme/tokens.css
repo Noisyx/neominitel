@@ -103,39 +103,24 @@ body {
 .nm-topbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: flex-start;
+  gap: 10px;
   min-height: 48px;
-  padding: 8px 16px;
+  padding: 6px 10px;
   background-color: var(--nm-surface);
   border: 1px solid var(--nm-border);
   border-radius: 12px;
-  flex-wrap: wrap;
-}
-
-/* Wide screens: fixed 3-column grid once each 1fr side column fits all 4 toolbar buttons on one row
-   so the mode bar never shifts when the Son button is hidden in Écoute mode. */
-@media (min-width: 1320px) {
-  .nm-topbar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  }
-
-  .nm-topbar > .nm-brand {
-    justify-self: start;
-  }
-
-  .nm-topbar > .nm-toolbar {
-    justify-self: end;
-    justify-content: flex-end;
-    flex-wrap: nowrap;
-  }
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
 }
 
 .nm-brand {
   display: flex;
   align-items: baseline;
-  gap: 12px;
+  gap: 8px;
+  flex: 0 0 auto;
 }
 
 .nm-brand-title {
@@ -157,19 +142,21 @@ body {
 .nm-toolbar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 6px;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
 }
 
-/* Phones only (see the max-width: 680px block): opens the terminal settings menu. */
-.nm-btn.nm-settings-btn {
-  display: none;
+.nm-toolbar > .nm-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .nm-modebar {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  flex: 0 0 auto;
   padding: 4px;
   background-color: var(--nm-deep);
   border: 1px solid var(--nm-border);
@@ -187,7 +174,9 @@ body {
   line-height: 1;
   padding: 0 12px;
   min-height: 28px;
+  flex: 0 0 auto;
   border-radius: 6px;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     background-color 140ms var(--nm-ease),
@@ -210,6 +199,47 @@ body {
 .nm-mode-btn:focus-visible {
   outline: 2px solid var(--nm-focus-ring);
   outline-offset: 2px;
+}
+
+/* Desktop: keep the complete control strip visible and pinned while the page scrolls. */
+@media (min-width: 1024px) {
+  .nm-topbar {
+    position: sticky;
+    top: 8px;
+    z-index: 50;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 8px;
+    overflow: visible;
+  }
+
+  .nm-brand-meta {
+    display: none;
+  }
+
+  .nm-toolbar {
+    gap: 4px;
+  }
+
+  .nm-fullscreen-label {
+    display: none;
+  }
+
+  .nm-toolbar > .nm-btn {
+    padding-right: 7px;
+    padding-left: 7px;
+  }
+
+  .nm-mode-btn {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .nm-brand-meta {
+    display: inline;
+  }
 }
 
 /* Status & warning banners */
@@ -329,9 +359,9 @@ body {
 
 .nm-workspace {
   display: grid;
-  grid-template-columns: minmax(500px, 640px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
   align-items: start;
-  gap: 20px;
+  gap: clamp(12px, 1.5vw, 20px);
   width: 100%;
 }
 
@@ -358,18 +388,18 @@ body {
 /* Minitel 1 inspired hardware terminal: large & centered by default, generous side-by-side when lab opens */
 .nm-shell {
   position: relative;
-  width: 100%;
-  max-width: 640px;
+  /* Match the case width to the largest 320×250 CRT that fits the viewport height. */
+  width: min(100%, calc(var(--nm-crt-max-h, calc(100svh - 320px)) * 1.28 + 60px));
 }
 
 .nm-workspace[data-hud-open='false'] .nm-shell {
-  max-width: 780px;
+  max-width: none;
 }
 
 .nm-shell-frame {
   position: relative;
   width: 100%;
-  padding: 12px 16px 16px;
+  padding: 12px clamp(8px, 1.1vw, 16px) 16px;
   border-radius: 16px;
   background-color: var(--nm-case-light);
   border: 1px solid var(--nm-case-shadow);
@@ -388,7 +418,7 @@ body {
   background-color: var(--nm-bezel-dark);
   border: 1px solid var(--nm-bezel-inner);
   border-radius: 12px;
-  padding: 12px;
+  padding: clamp(6px, 0.9vw, 12px);
 }
 
 .nm-crt-viewport {
@@ -1540,70 +1570,17 @@ body {
     gap: 8px;
   }
 
-  /* Top bar on phones: brand + "Réglages" on one row, the modes on the next, and the settings
-     (Son, Palette, Tube, Sous le capot) in a menu over the page, so the Minitel gets the height. */
-  .nm-topbar {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px;
-    padding: 8px 10px;
-  }
-
   .nm-brand {
-    min-width: 0;
     align-items: center;
   }
 
-  .nm-btn.nm-settings-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  /* Icon only on phones: the label would wrap the top bar and cost the Minitel a row of height. */
-  .nm-topbar > .nm-fullscreen-btn .nm-fullscreen-label {
+  .nm-toolbar > .nm-fullscreen-btn .nm-fullscreen-label {
     display: none;
   }
 
-  .nm-topbar > .nm-fullscreen-btn {
+  .nm-fullscreen-btn {
     min-height: 32px;
-    padding: 0 10px;
-  }
-
-  .nm-topbar > .nm-modebar {
-    grid-column: 1 / -1;
-    display: flex;
-  }
-
-  .nm-topbar > .nm-modebar .nm-mode-btn {
-    flex: 1 1 0;
-  }
-
-  .nm-toolbar {
-    display: none;
-  }
-
-  .nm-toolbar[data-open='true'] {
-    position: absolute;
-    top: calc(100% + 6px);
-    right: 0;
-    z-index: 40;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-    min-width: 220px;
-    padding: 8px;
-    background-color: var(--nm-surface);
-    border: 1px solid var(--nm-border);
-    border-radius: 10px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-  }
-
-  .nm-toolbar[data-open='true'] > .nm-btn {
-    justify-content: flex-start;
-    text-align: left;
+    padding: 0 8px;
   }
 
   .nm-sim-sliders,
@@ -1654,7 +1631,7 @@ body {
     padding: 4px 6px;
   }
 
-  /* The baud line wraps on a phone and adds a row to the top bar. */
+  /* Keep the identity compact; the language buttons stay beside the name. */
   .nm-brand-meta {
     display: none;
   }
