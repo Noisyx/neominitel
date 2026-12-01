@@ -46,7 +46,7 @@ html,
 body {
   margin: 0;
   padding: 0;
-  min-height: 100%;
+  height: 100%;
   background-color: var(--nm-bg);
   color: var(--nm-text-primary);
   font-family: var(--nm-font-sans);
@@ -56,13 +56,17 @@ body {
 }
 
 #root {
-  min-height: 100dvh;
+  /* svh stays within the viewport even when the mobile browser chrome is open.
+     100dvh is taller than that visible area on some phones, which scrolled the page. */
+  min-height: 100%;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
 }
 
 .nm-app {
-  min-height: 100dvh;
+  min-height: 100%;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
   padding: 12px 20px 16px;
@@ -390,8 +394,10 @@ body {
 .nm-crt-viewport {
   position: relative;
   /* The shell measures the room left under the window (--nm-crt-max-h, MinitelShell) so the whole
-     terminal, controls included, fits without scrolling; never narrower than 320px. */
-  width: min(100%, max(320px, calc(var(--nm-crt-max-h, calc(100dvh - 320px)) * 1.28)));
+     terminal, controls included, fits without scrolling. A 320px floor made short windows scroll:
+     the tube stayed 250px tall after Connexion even when less room remained. */
+  width: min(100%, calc(var(--nm-crt-max-h, calc(100svh - 320px)) * 1.28));
+  max-height: var(--nm-crt-max-h, none);
   margin: 0 auto;
   aspect-ratio: 320 / 250;
   background-color: var(--nm-crt-glass);
@@ -1588,11 +1594,6 @@ body {
   .nm-toolbar[data-open='true'] > .nm-btn {
     justify-content: flex-start;
     text-align: left;
-  }
-
-  /* Phones: the screen keeps the full width; the controls below scroll into view. */
-  .nm-crt-viewport {
-    width: 100%;
   }
 
   .nm-sim-sliders,
