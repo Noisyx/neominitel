@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import type { FunctionKey } from '../../videotex';
+import { useTr } from '../i18n';
 
 export interface KeyDescriptor {
   key: FunctionKey;
@@ -19,6 +20,22 @@ export const MINITEL_KEY_DESCRIPTORS: readonly KeyDescriptor[] = [
   { key: 'ConnexionFin', label: 'Connexion/Fin', shortcut: 'Fin', variant: 'fin' },
   { key: 'Envoi', label: 'Envoi', shortcut: 'Entrée', variant: 'envoi' },
 ] as const;
+
+/**
+ * English shortcut label and tooltip description of each key. The key names themselves stay French
+ * (they are printed on the real keyboard).
+ */
+const KEY_EN: Record<FunctionKey, { shortcut: string; description: string }> = {
+  Sommaire: { shortcut: 'Home', description: 'back to the menu' },
+  Annulation: { shortcut: 'Esc', description: 'cancel the entry' },
+  Retour: { shortcut: 'PgUp', description: 'previous page' },
+  Repetition: { shortcut: 'Alt+R', description: 'repeat the page' },
+  Guide: { shortcut: 'Alt+G', description: 'help' },
+  Correction: { shortcut: 'Backspace', description: 'correct the last character' },
+  Suite: { shortcut: 'PgDn', description: 'next page' },
+  ConnexionFin: { shortcut: 'End', description: 'connect / disconnect' },
+  Envoi: { shortcut: 'Enter', description: 'send the entry' },
+};
 
 export interface KeyboardEventLike {
   code: string;
@@ -104,11 +121,12 @@ export interface FunctionKeysProps {
  * On-screen Minitel function keycap cluster (touch-friendly + PC shortcut labels).
  */
 export function FunctionKeys({ online, onPressKey }: FunctionKeysProps): ReactElement {
+  const tr = useTr();
   return (
     <div
       className="nm-keypad"
       role="group"
-      aria-label="Touches de fonction Minitel"
+      aria-label={tr('Touches de fonction Minitel', 'Minitel function keys')}
     >
       {MINITEL_KEY_DESCRIPTORS.map((item) => {
         const disabled = !online && item.key !== 'ConnexionFin';
@@ -124,11 +142,14 @@ export function FunctionKeys({ online, onPressKey }: FunctionKeysProps): ReactEl
             type="button"
             className={`nm-keycap${variantClass}`}
             disabled={disabled}
-            title={`${item.label} · clavier : ${item.shortcut}`}
+            title={tr(
+              `${item.label} · clavier : ${item.shortcut}`,
+              `${item.label} (${KEY_EN[item.key].description}) · keyboard: ${KEY_EN[item.key].shortcut}`,
+            )}
             onClick={() => onPressKey(item.key)}
           >
             <span className="nm-keycap-label">{item.label}</span>
-            <kbd className="nm-keycap-shortcut">{item.shortcut}</kbd>
+            <kbd className="nm-keycap-shortcut">{tr(item.shortcut, KEY_EN[item.key].shortcut)}</kbd>
           </button>
         );
       })}

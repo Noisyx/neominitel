@@ -28,6 +28,17 @@ export const STANDBY_PAGE_SOURCE: PageSource = {
   ],
 };
 
+export const STANDBY_PAGE_SOURCE_EN: PageSource = {
+  ...STANDBY_PAGE_SOURCE,
+  id: 'system/veille@en',
+  status: 'NEOMINITEL V.23              STANDBY',
+};
+
+/** Standby frame in `lang` (i18n spec). */
+export function standbyPageSource(lang: 'fr' | 'en'): PageSource {
+  return lang === 'en' ? STANDBY_PAGE_SOURCE_EN : STANDBY_PAGE_SOURCE;
+}
+
 /**
  * Static preview of 3615 SOMMAIRE rendered through `encodePage` -> `decodeBytes` -> `ScreenCanvas`
  * for J3 verification before the J4 Web Worker + Web Audio streaming pipeline connects.

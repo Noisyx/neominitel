@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { CHANNELS } from '../../modem';
+import { useTr } from '../i18n';
 
 /** CSS variable holding the height the CRT may take so that the whole terminal fits the window. */
 export const CRT_MAX_HEIGHT_VAR = '--nm-crt-max-h';
@@ -81,9 +82,15 @@ export function MinitelShell({
   children,
   footerSlot,
 }: MinitelShellProps): ReactElement {
+  const tr = useTr();
   const label =
     statusLabel ??
-    (online ? `En ligne · ${CHANNELS.forward.baud} / ${CHANNELS.backward.baud} bd` : 'Veille');
+    (online
+      ? tr(
+          `En ligne · ${CHANNELS.forward.baud} / ${CHANNELS.backward.baud} bd`,
+          `Online · ${CHANNELS.forward.baud} / ${CHANNELS.backward.baud} bd`,
+        )
+      : tr('Veille', 'Standby'));
   const shellRef = useRef<HTMLElement>(null);
   useFitCrtToWindow(shellRef);
 
@@ -93,7 +100,7 @@ export function MinitelShell({
       id="nm-terminal-main"
       tabIndex={-1}
       className="nm-shell"
-      aria-label="Terminal NeoMinitel"
+      aria-label={tr('Terminal NeoMinitel', 'NeoMinitel terminal')}
     >
       <div className="nm-shell-frame">
         {/* Original SVG top brow with cooling louvres and bevelled industrial ridge */}

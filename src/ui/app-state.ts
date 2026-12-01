@@ -1,7 +1,9 @@
 import type { QualityEvent } from '../modem';
 import {
   overlayInputFieldOnScreen,
+  setRouterLang,
   type InputFieldSpec,
+  type Lang,
   type RouterState,
   type ServiceOutput,
 } from '../services';
@@ -48,6 +50,8 @@ export interface RxSamplePoint {
 }
 
 export interface UiState {
+  /** Language of the interface and of the next pages (i18n spec). */
+  lang: Lang;
   mode: LineMode;
   session: SessionPhase;
   router: RouterState | null;
@@ -115,6 +119,8 @@ export type UiAction =
   | { type: 'TOGGLE_BACK_KEYS' }
   | { type: 'BACK_KEYS_FAILED'; message: string }
   | { type: 'TOGGLE_BROADCAST' }
+  /** `standby`: the standby frame in the new language, shown at once on the start screen. */
+  | { type: 'SET_LANG'; lang: Lang; standby?: Screen }
   | { type: 'BROADCAST_PASS' }
   | { type: 'TOGGLE_VOTE' }
   | { type: 'SET_SIM'; sim: SimParams }
@@ -192,9 +198,10 @@ export function executeModeSwitch(
   });
 }
 
-export function createInitialUiState(standby: Screen): UiState {
+export function createInitialUiState(standby: Screen, lang: Lang = 'fr'): UiState {
   const safeStandby = normalizeScreenDimensions(standby);
   return {
+    lang,
     mode: 'Seul',
     session: 'start',
     router: null,
@@ -730,6 +737,25 @@ export function uiReducer(state: UiState, action: UiAction): UiState {
         ...state,
         rxChannel: state.rxChannel === 'backward' ? 'forward' : 'backward',
       };
+
+    case 'SET_LANG':
+      // The page on screen stays as it is; the next page comes in the new language.
+      if (state.lang === action.lang) return state;
+      {
+        const onStandby =
+          action.standby !== undefined &&
+          state.session === 'start' &&
+          (state.mode === 'Seul' || state.mode === 'Serveur');
+        const standby = onStandby && action.standby ? normalizeScreenDimensions(action.standby) : null;
+        return {
+          ...state,
+          lang: action.lang,
+          router: state.router ? setRouterLang(state.router, action.lang) : null,
+          ...(standby
+            ? { baseScreen: standby, shown: standby, completedAriaSummary: summarizeScreenForAria(standby) }
+            : {}),
+        };
+      }
 
     case 'TOGGLE_BROADCAST':
       return { ...state, broadcast: { on: !state.broadcast.on, passes: state.broadcast.passes } };

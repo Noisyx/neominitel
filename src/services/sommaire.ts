@@ -6,7 +6,8 @@ import {
   SOMMAIRE_SUITE_PAGE,
 } from '../../content/pages/sommaire';
 import { encodePage, type PageSource } from '../videotex';
-import type { InputFieldSpec, Service, ServiceInput, ServiceOutput } from './types';
+import { localizePage } from './localize';
+import type { InputFieldSpec, Lang, Service, ServiceInput, ServiceOutput } from './types';
 
 export type SommairePageKey = 'accueil' | 'histoire' | 'guide' | 'erreur';
 
@@ -15,7 +16,8 @@ export interface SommaireState {
   readonly previousPage: 'accueil' | 'histoire';
 }
 
-function makeOutput(page: PageSource, input?: InputFieldSpec): ServiceOutput {
+function makeOutput(source: PageSource, lang: Lang | undefined, input?: InputFieldSpec): ServiceOutput {
+  const page = localizePage(source, lang);
   const res = encodePage(page);
   const bytes = res.ok ? res.value.bytes : new Uint8Array([0x0c]);
   return {
@@ -25,25 +27,25 @@ function makeOutput(page: PageSource, input?: InputFieldSpec): ServiceOutput {
   };
 }
 
-function outputForKey(key: SommairePageKey): ServiceOutput {
+function outputForKey(key: SommairePageKey, lang?: Lang): ServiceOutput {
   switch (key) {
     case 'accueil':
-      return makeOutput(SOMMAIRE_ACCUEIL_PAGE, SOMMAIRE_INPUT_FIELD);
+      return makeOutput(SOMMAIRE_ACCUEIL_PAGE, lang, SOMMAIRE_INPUT_FIELD);
     case 'histoire':
-      return makeOutput(SOMMAIRE_SUITE_PAGE, SOMMAIRE_INPUT_FIELD);
+      return makeOutput(SOMMAIRE_SUITE_PAGE, lang, SOMMAIRE_INPUT_FIELD);
     case 'guide':
-      return makeOutput(SOMMAIRE_GUIDE_PAGE);
+      return makeOutput(SOMMAIRE_GUIDE_PAGE, lang);
     case 'erreur':
-      return makeOutput(SOMMAIRE_ERREUR_PAGE, SOMMAIRE_INPUT_FIELD);
+      return makeOutput(SOMMAIRE_ERREUR_PAGE, lang, SOMMAIRE_INPUT_FIELD);
   }
 }
 
 export const sommaireService: Service<SommaireState> = {
   id: 'SOMMAIRE',
 
-  init(): [SommaireState, ServiceOutput] {
+  init(lang?: Lang): [SommaireState, ServiceOutput] {
     const initial: SommaireState = { page: 'accueil', previousPage: 'accueil' };
-    return [initial, outputForKey('accueil')];
+    return [initial, outputForKey('accueil', lang)];
   },
 
   handle(
@@ -53,7 +55,7 @@ export const sommaireService: Service<SommaireState> = {
     switch (input.key) {
       case 'Sommaire': {
         const next: SommaireState = { page: 'accueil', previousPage: 'accueil' };
-        return [next, outputForKey('accueil')];
+        return [next, outputForKey('accueil', input.lang)];
       }
 
       case 'Guide': {
@@ -62,7 +64,7 @@ export const sommaireService: Service<SommaireState> = {
             ? state.page
             : state.previousPage;
         const next: SommaireState = { page: 'guide', previousPage: prev };
-        return [next, outputForKey('guide')];
+        return [next, outputForKey('guide', input.lang)];
       }
 
       case 'Suite': {
@@ -72,7 +74,7 @@ export const sommaireService: Service<SommaireState> = {
           page: target,
           previousPage: target,
         };
-        return [next, outputForKey(target)];
+        return [next, outputForKey(target, input.lang)];
       }
 
       case 'Retour': {
@@ -81,11 +83,11 @@ export const sommaireService: Service<SommaireState> = {
             page: state.previousPage,
             previousPage: state.previousPage,
           };
-          return [next, outputForKey(state.previousPage)];
+          return [next, outputForKey(state.previousPage, input.lang)];
         }
         if (state.page === 'histoire' || state.page === 'erreur') {
           const next: SommaireState = { page: 'accueil', previousPage: 'accueil' };
-          return [next, outputForKey('accueil')];
+          return [next, outputForKey('accueil', input.lang)];
         }
         return [state, null];
       }
@@ -96,7 +98,7 @@ export const sommaireService: Service<SommaireState> = {
           page: 'erreur',
           previousPage: state.previousPage,
         };
-        return [next, outputForKey('erreur')];
+        return [next, outputForKey('erreur', input.lang)];
       }
 
       default:

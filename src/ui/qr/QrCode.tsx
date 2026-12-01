@@ -2,6 +2,7 @@
 // Encoder: qrcode-generator (Kazuhiko Arase, MIT), error correction L, automatic version.
 import { useMemo, type ReactElement } from 'react';
 import qrcode from 'qrcode-generator';
+import { useTr } from '../i18n';
 
 /** Above this length the QR code still works but gets dense on a small screen. */
 export const QR_DENSE_CHARS = 1000;
@@ -44,9 +45,14 @@ export interface QrCodeProps {
 }
 
 export function QrCode({ text, label }: QrCodeProps): ReactElement {
+  const tr = useTr();
   const matrix = useMemo(() => qrMatrix(text), [text]);
   if (!matrix) {
-    return <p className="nm-share-tip">Trop long pour un QR code : partagez le lien.</p>;
+    return (
+      <p className="nm-share-tip">
+        {tr('Trop long pour un QR code : partagez le lien.', 'Too long for a QR code: share the link.')}
+      </p>
+    );
   }
   const size = matrix.length + 8;
   return (
@@ -56,7 +62,12 @@ export function QrCode({ text, label }: QrCodeProps): ReactElement {
         <path d={qrPath(matrix)} fill="#000" />
       </svg>
       {text.length > QR_DENSE_CHARS && (
-        <p className="nm-share-tip">QR code dense : approchez bien le téléphone, ou partagez le lien.</p>
+        <p className="nm-share-tip">
+          {tr(
+            'QR code dense : approchez bien le téléphone, ou partagez le lien.',
+            'Dense QR code: hold the phone close, or share the link.',
+          )}
+        </p>
       )}
     </>
   );
