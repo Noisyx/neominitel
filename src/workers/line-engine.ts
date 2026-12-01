@@ -196,6 +196,23 @@ export function createLineEngine(options?: LineEngineOptions): LineEngine {
     return null;
   }
 
+  /**
+   * A transmission cut before its end (the user asked for another page) stops the audio in the
+   * middle of a character. The receiver must not keep that state: the half frame would corrupt the
+   * first byte of the next page (its FF), and the next page would then be drawn over the old screen.
+   * The interrupted page is dropped (no pageEnd), and the demodulator and Videotex decoder restart.
+   */
+  function abandonPartialReception(): void {
+    vtxDecoder.reset();
+    pageActive = false;
+    pageStartedByFf = false;
+    recentErrorCount = 0;
+    if (demod) {
+      demod.reset();
+      demodSampleOrigin = streamSampleCursor;
+    }
+  }
+
   function emitPageEndIfValid(atSample: number, out: TimedEvent[]): void {
     const stats = vtxDecoder.stats();
     const screen = vtxDecoder.screen();
@@ -429,6 +446,8 @@ export function createLineEngine(options?: LineEngineOptions): LineEngine {
       withConnectionSequence = false,
       testPattern,
     }): FromWorker | null {
+      // A new page while the previous one is still playing (no stopTransmit sent): drop the rest.
+      if (activeTx !== null) abandonPartialReception();
       // Ensure demodulator & simulator exist even if init was not called explicitly
       if (!simulator) {
         simulator = modem.createSimulator(sampleRate, simParams);
@@ -881,6 +900,7 @@ export function createLineEngine(options?: LineEngineOptions): LineEngine {
     },
 
     stopTransmit(): void {
+      if (activeTx !== null) abandonPartialReception();
       activeTx = null;
       pageActive = false;
       pageStartedByFf = false;
