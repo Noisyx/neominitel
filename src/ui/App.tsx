@@ -113,11 +113,17 @@ function browserStorage(): Storage | null {
   }
 }
 
+/** The browser's preferred languages, or undefined outside a browser (Node, tests, server rendering). */
+export function browserLanguages(): readonly string[] | undefined {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return undefined;
+  return navigator.languages;
+}
+
 export function App(): ReactElement {
   // i18n spec: start language = saved choice, else the browser's language (French or English).
-  const [startLang] = useState<Lang>(() =>
-    initialLang(browserStorage(), typeof navigator !== 'undefined' ? navigator.languages : undefined),
-  );
+  // Only a real browser (window present) is asked: Node also has a global `navigator` whose
+  // language is the machine locale, which would make server rendering and tests depend on it.
+  const [startLang] = useState<Lang>(() => initialLang(browserStorage(), browserLanguages()));
 
   const [state, dispatch] = useReducer(uiReducer, startLang, (lang: Lang) =>
     createInitialUiState(decodePageSourceToScreen(standbyPageSource(lang)), lang),
