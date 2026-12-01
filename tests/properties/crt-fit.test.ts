@@ -6,24 +6,24 @@ describe('availableCrtHeight', () => {
     expect(
       availableCrtHeight({
         windowHeight: 800,
-        frameTop: 90,
-        frameHeight: 640,
+        shellTop: 90,
+        shellHeight: 740,
         crtHeight: 400,
         bottomPadding: 16,
       }),
-    ).toBe(800 - 90 - (640 - 400) - 16);
+    ).toBe(800 - 90 - (740 - 400) - 16);
   });
 
-  it('does not change when the tube and the frame grow by the same amount', () => {
+  it('does not change when the tube and the terminal grow by the same amount', () => {
     const base = {
       windowHeight: 700,
-      frameTop: 80,
-      frameHeight: 500,
+      shellTop: 80,
+      shellHeight: 600,
       crtHeight: 280,
       bottomPadding: 16,
     };
     expect(availableCrtHeight(base)).toBe(
-      availableCrtHeight({ ...base, frameHeight: base.frameHeight + 40, crtHeight: base.crtHeight + 40 }),
+      availableCrtHeight({ ...base, shellHeight: base.shellHeight + 40, crtHeight: base.crtHeight + 40 }),
     );
   });
 
@@ -31,8 +31,8 @@ describe('availableCrtHeight', () => {
     expect(
       availableCrtHeight({
         windowHeight: 400,
-        frameTop: 200,
-        frameHeight: 500,
+        shellTop: 200,
+        shellHeight: 600,
         crtHeight: 100,
         bottomPadding: 16,
       }),

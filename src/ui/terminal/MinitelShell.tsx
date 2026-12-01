@@ -6,19 +6,19 @@ import { useTr } from '../i18n';
 export const CRT_MAX_HEIGHT_VAR = '--nm-crt-max-h';
 
 /**
- * Height left for the CRT so that the terminal ends at the bottom of the window: the window
- * height minus what sits above the terminal frame, the frame's own chrome (brow, bezel, chin,
- * input bar, keypad...) and the page's bottom padding. Pure, for tests.
+ * Height left for the CRT so that the whole terminal (frame, chin, keypad, input bar) ends at
+ * the bottom of the window: the window height minus what sits above the terminal, the terminal's
+ * own chrome around the tube and the page's bottom padding. Pure, for tests.
  */
 export function availableCrtHeight(m: {
   windowHeight: number;
-  frameTop: number;
-  frameHeight: number;
+  shellTop: number;
+  shellHeight: number;
   crtHeight: number;
   bottomPadding: number;
 }): number {
-  const chrome = m.frameHeight - m.crtHeight;
-  return Math.max(0, Math.floor(m.windowHeight - m.frameTop - chrome - m.bottomPadding));
+  const chrome = m.shellHeight - m.crtHeight;
+  return Math.max(0, Math.floor(m.windowHeight - m.shellTop - chrome - m.bottomPadding));
 }
 
 /** Room left under the measured budget so a rounded device pixel cannot open a scrollbar. */
@@ -37,14 +37,12 @@ function useFitCrtToWindow(shellRef: RefObject<HTMLElement>): void {
   useEffect(() => {
     const shell = shellRef.current;
     if (!shell || typeof window === 'undefined') return;
-    const frame = shell.querySelector<HTMLElement>('.nm-shell-frame');
-    if (!frame) return;
     let last = -1;
     let raf = 0;
     let disposed = false;
 
     const measure = (): number | null => {
-      const crt = frame.querySelector<HTMLElement>('.nm-crt-viewport');
+      const crt = shell.querySelector<HTMLElement>('.nm-crt-viewport');
       if (!crt) return null;
       const app = shell.closest<HTMLElement>('.nm-app');
       const bottomPadding = app ? Number.parseFloat(getComputedStyle(app).paddingBottom) || 0 : 0;
@@ -52,10 +50,13 @@ function useFitCrtToWindow(shellRef: RefObject<HTMLElement>): void {
       // browser chrome is open; sizing to the taller layout viewport is what scrolled there.
       const layoutHeight = document.documentElement.clientHeight || window.innerHeight;
       const visualHeight = window.visualViewport?.height ?? layoutHeight;
+      // The shell section carries the frame AND the keypad below it, so its bounds reserve
+      // room for every control, not only the casing.
+      const shellBox = shell.getBoundingClientRect();
       return availableCrtHeight({
         windowHeight: Math.min(layoutHeight, visualHeight),
-        frameTop: frame.getBoundingClientRect().top + window.scrollY,
-        frameHeight: frame.getBoundingClientRect().height,
+        shellTop: shellBox.top + window.scrollY,
+        shellHeight: shellBox.height,
         crtHeight: crt.getBoundingClientRect().height,
         bottomPadding,
       });
@@ -87,14 +88,14 @@ function useFitCrtToWindow(shellRef: RefObject<HTMLElement>): void {
 
     settle(true);
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => settle(false)) : null;
-    observer?.observe(frame);
+    observer?.observe(shell);
     const app = shell.closest<HTMLElement>('.nm-app');
     if (app) observer?.observe(app);
     const mutations =
       typeof MutationObserver !== 'undefined'
         ? new MutationObserver(() => settle(true))
         : null;
-    mutations?.observe(frame, { childList: true, subtree: true });
+    mutations?.observe(shell, { childList: true, subtree: true });
     const onViewport = (): void => settle(true);
     window.addEventListener('resize', onViewport);
     window.visualViewport?.addEventListener('resize', onViewport);
