@@ -17,6 +17,7 @@ import { audioFileToWav } from '../audio/decode-any';
 import { ANSWER_TONE_HZ, CHANNELS, FRAME } from '../modem';
 import {
   ALL_SERVICE_IDS,
+  basePageId,
   connectRouter,
   getServiceById,
   stepRouterChar,
@@ -72,8 +73,9 @@ import { MicPermission } from './screens/MicPermission';
 import { ModeBar, type LineMode } from './screens/ModeBar';
 import {
   decodePageSourceToScreen,
-  STANDBY_PAGE_SOURCE,
+  standbyPageSource,
 } from './screens/previewPages';
+import { initialLang, LangProvider, saveLang, trFor, type Lang } from './i18n';
 import { SimControls } from './screens/SimControls';
 import { StartScreen } from './screens/StartScreen';
 import { LibreEditor } from './screens/LibreEditor';
@@ -103,20 +105,44 @@ function downloadBlob(blob: Blob, fileName: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+function browserStorage(): Storage | null {
+  try {
+    return typeof window !== 'undefined' ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
 export function App(): ReactElement {
-  const standbyScreen = useMemo(
-    () => decodePageSourceToScreen(STANDBY_PAGE_SOURCE),
-    [],
+  // i18n spec: start language = saved choice, else the browser's language (French or English).
+  const [startLang] = useState<Lang>(() =>
+    initialLang(browserStorage(), typeof navigator !== 'undefined' ? navigator.languages : undefined),
   );
 
-  const [state, dispatch] = useReducer(
-    uiReducer,
-    standbyScreen,
-    createInitialUiState,
+  const [state, dispatch] = useReducer(uiReducer, startLang, (lang: Lang) =>
+    createInitialUiState(decodePageSourceToScreen(standbyPageSource(lang)), lang),
+  );
+
+  const standbyScreen = useMemo(
+    () => decodePageSourceToScreen(standbyPageSource(state.lang)),
+    [state.lang],
   );
 
   const stateRef = useRef<UiState>(state);
   stateRef.current = state;
+  const tr = trFor(state.lang);
+
+  useEffect(() => {
+    saveLang(browserStorage(), state.lang);
+    if (typeof document !== 'undefined') document.documentElement.lang = state.lang;
+  }, [state.lang]);
+
+  const handleSetLang = useCallback(
+    (lang: Lang): void => {
+      dispatch({ type: 'SET_LANG', lang, standby: decodePageSourceToScreen(standbyPageSource(lang)) });
+    },
+    [],
+  );
 
   const playerRef = useRef<GaplessPlayer | null>(null);
   const micCaptureRef = useRef<ActiveMicCapture | null>(null);
@@ -277,7 +303,7 @@ export function App(): ReactElement {
         }
 
         case 'error': {
-          const frenchMessage = formatModemErrorFr(msg.error);
+          const frenchMessage = formatModemErrorFr(msg.error, stateRef.current.lang);
           stopAllPipelines();
           workerInitializedRef.current = false;
           resetHudSignalBuffer(hudBufferRef.current);
@@ -342,7 +368,7 @@ export function App(): ReactElement {
       dispatch({
         type: 'DISCONNECT',
         standby: standbyScreen,
-        notice: 'Ligne coupée, reconnexion…',
+        notice: trFor(stateRef.current.lang)('Ligne coupée, reconnexion…', 'Line cut, reconnecting…'),
       });
     };
 
@@ -449,7 +475,10 @@ export function App(): ReactElement {
       micCaptureRef.current = null;
       dispatch({
         type: 'MIC_DENIED',
-        message: 'Web Worker indisponible sur ce navigateur.',
+        message: trFor(stateRef.current.lang)(
+          'Web Worker indisponible sur ce navigateur.',
+          'Web Worker unavailable in this browser.',
+        ),
       });
       return;
     }
@@ -540,7 +569,10 @@ export function App(): ReactElement {
         dispatch({
           type: 'FILE_ERROR',
           fileName,
-          message: 'Web Worker indisponible sur ce navigateur.',
+          message: trFor(stateRef.current.lang)(
+            'Web Worker indisponible sur ce navigateur.',
+            'Web Worker unavailable in this browser.',
+          ),
         });
         return;
       }
@@ -592,7 +624,10 @@ export function App(): ReactElement {
           dispatch({
             type: 'FILE_ERROR',
             fileName: file.name,
-            message: 'Impossible de lire le fichier sélectionné depuis le disque.',
+            message: trFor(stateRef.current.lang)(
+              'Impossible de lire le fichier sélectionné depuis le disque.',
+              'Cannot read the selected file from the disk.',
+            ),
           });
         }
       })();
@@ -707,7 +742,10 @@ export function App(): ReactElement {
             dispatch({
               type: 'DISCONNECT',
               standby: standbyScreen,
-              notice: 'Impossible de charger le fichier audio de cette transmission.',
+              notice: trFor(stateRef.current.lang)(
+                'Impossible de charger le fichier audio de cette transmission.',
+                'Cannot load the audio file of this transmission.',
+              ),
             });
           }
         }
@@ -762,13 +800,13 @@ export function App(): ReactElement {
     // Share links (neominitel-plus): the session opens on the shared page (3615 LIBRE), gallery
     // (3615 GALERIE) or challenge (3615 DEFI) instead of SOMMAIRE.
     const shared = await (sharedEntryRef.current ?? Promise.resolve(null));
-    const sharedRouter = shared ? routerForSharedPayload(shared) : null;
+    const sharedRouter = shared ? routerForSharedPayload(shared, stateRef.current.lang) : null;
     if (sharedRouter) {
       dispatch({ type: 'BEGIN_SESSION', router: sharedRouter, unmuteSpeaker: isServerMode });
       await transmitServiceOutput(sharedRouter.lastOutput, true);
       return;
     }
-    const { state: nextRouter, effect } = connectRouter();
+    const { state: nextRouter, effect } = connectRouter(stateRef.current.lang);
     dispatch({
       type: 'BEGIN_SESSION',
       router: nextRouter,
@@ -790,7 +828,13 @@ export function App(): ReactElement {
       const base: RouterState =
         current.activeServiceId === 'LIBRE'
           ? current
-          : { activeServiceId: 'LIBRE', serviceState: getServiceById('LIBRE').init()[0], lastOutput: output, inputBuffer: '' };
+          : {
+              activeServiceId: 'LIBRE',
+              serviceState: getServiceById('LIBRE').init(stateRef.current.lang)[0],
+              lastOutput: output,
+              inputBuffer: '',
+              lang: stateRef.current.lang,
+            };
       dispatch({ type: 'UPDATE_ROUTER_FOR_TRANSMIT', router: { ...base, lastOutput: output } });
       void transmitServiceOutput(output, false);
     },
@@ -804,7 +848,7 @@ export function App(): ReactElement {
       if (!current.router || (current.router.activeServiceId !== 'LIBRE' && current.router.activeServiceId !== 'DEFI')) return;
       playerRef.current?.unlockFromGesture();
       setLibreTrying(true);
-      const router = routerForChallenge(challenge);
+      const router = routerForChallenge(challenge, stateRef.current.lang);
       dispatch({ type: 'UPDATE_ROUTER_FOR_TRANSMIT', router });
       void transmitServiceOutput(router.lastOutput, false);
     },
@@ -844,7 +888,10 @@ export function App(): ReactElement {
       .share({
         files: [file],
         title: 'NeoMinitel',
-        text: 'Une page Minitel en son : ouvrez ce fichier sur NeoMinitel (mode Fichier).',
+        text: trFor(stateRef.current.lang)(
+          'Une page Minitel en son : ouvrez ce fichier sur NeoMinitel (mode Fichier).',
+          'A Minitel page as sound: open this file in NeoMinitel (File mode).',
+        ),
       })
       .catch(() => undefined);
   }, [postcard]);
@@ -885,12 +932,14 @@ export function App(): ReactElement {
     (serviceId: ServiceId): void => {
       playerRef.current?.unlockFromGesture();
       const targetSvc = getServiceById(serviceId);
-      const [serviceState, output] = targetSvc.init();
+      const lang = stateRef.current.lang;
+      const [serviceState, output] = targetSvc.init(lang);
       const nextRouter: RouterState = {
         activeServiceId: serviceId,
         serviceState,
         lastOutput: output,
         inputBuffer: '',
+        lang,
       };
       dispatch({ type: 'UPDATE_ROUTER_FOR_TRANSMIT', router: nextRouter });
       void transmitServiceOutput(output, false);
@@ -1217,40 +1266,52 @@ export function App(): ReactElement {
   const serviceBadge = state.router
     ? `3615 ${state.router.activeServiceId}`
     : state.mode === 'Ecoute'
-      ? 'Écoute micro'
-      : 'Veille';
+      ? tr('Écoute micro', 'Mic listening')
+      : tr('Veille', 'Standby');
 
   const statusLabel = (() => {
     if (state.mode === 'Ecoute') {
       if (state.micState !== 'on') {
-        return 'Micro en attente';
+        return tr('Micro en attente', 'Waiting for microphone');
       }
       return state.carrierOn
-        ? `Réception micro · Porteuse V.23 (${CHANNELS.forward.baud / FRAME.bitsPerFrame} car/s)`
-        : 'Écoute micro · En attente de porteuse';
+        ? tr(
+            `Réception micro · Porteuse V.23 (${CHANNELS.forward.baud / FRAME.bitsPerFrame} car/s)`,
+            `Mic reception · V.23 carrier (${CHANNELS.forward.baud / FRAME.bitsPerFrame} char/s)`,
+          )
+        : tr('Écoute micro · En attente de porteuse', 'Mic listening · Waiting for carrier');
     }
     if (state.mode === 'Fichier') {
       if (state.file.status === 'decoding-fast') {
-        return `Mode Fichier · Décodage (${state.file.progressPct} %)`;
+        return tr(
+          `Mode Fichier · Décodage (${state.file.progressPct} %)`,
+          `File mode · Decoding (${state.file.progressPct}%)`,
+        );
       }
       if (state.file.status === 'playing-realtime') {
-        return `Mode Fichier · Lecture V.23 (${CHANNELS.forward.baud} bd)`;
+        return tr(
+          `Mode Fichier · Lecture V.23 (${CHANNELS.forward.baud} bd)`,
+          `File mode · V.23 playback (${CHANNELS.forward.baud} bd)`,
+        );
       }
       if (state.file.status === 'done') {
-        return `Mode Fichier · ${state.file.fileName ?? 'fichier décodé'}`;
+        return tr(
+          `Mode Fichier · ${state.file.fileName ?? 'fichier décodé'}`,
+          `File mode · ${state.file.fileName ?? 'decoded file'}`,
+        );
       }
-      return 'Mode Fichier';
+      return tr('Mode Fichier', 'File mode');
     }
-    const prefix = state.mode === 'Serveur' ? 'Serveur HP · ' : '';
+    const prefix = state.mode === 'Serveur' ? tr('Serveur HP · ', 'Speaker server · ') : '';
     if (state.session === 'start') {
-      return `${prefix}Veille`;
+      return `${prefix}${tr('Veille', 'Standby')}`;
     }
     if (state.session === 'connecting') {
-      return `${prefix}Appel V.23 · ${ANSWER_TONE_HZ} Hz…`;
+      return `${prefix}${tr('Appel V.23', 'V.23 call')} · ${ANSWER_TONE_HZ} Hz…`;
     }
     return state.carrierOn
       ? `${prefix}${serviceBadge} · ${CHANNELS.forward.baud} bd`
-      : `${prefix}${serviceBadge} · En ligne`;
+      : `${prefix}${serviceBadge} · ${tr('En ligne', 'Online')}`;
   })();
 
   // Phones: the terminal settings (Son, Palette, Tube, Sous le capot) live in a menu so the
@@ -1280,9 +1341,10 @@ export function App(): ReactElement {
     (state.file.status === 'idle' || state.file.status === 'error');
 
   return (
+    <LangProvider lang={state.lang}>
     <div className="nm-app">
       <a href="#nm-terminal-main" className="nm-skip-link">
-        Aller directement au terminal Minitel
+        {tr('Aller directement au terminal Minitel', 'Skip to the Minitel terminal')}
       </a>
       <header
         className="nm-topbar"
@@ -1298,8 +1360,31 @@ export function App(): ReactElement {
         <div className="nm-brand">
           <h1 className="nm-brand-title">NeoMinitel</h1>
           <span className="nm-brand-meta">
-            {`V.23 · ${CHANNELS.forward.baud} / ${CHANNELS.backward.baud} bauds`}
+            {`V.23 · ${CHANNELS.forward.baud} / ${CHANNELS.backward.baud} ${tr('bauds', 'baud')}`}
           </span>
+        </div>
+
+        <div className="nm-lang-switch" role="group" aria-label={tr('Langue', 'Language')}>
+          <button
+            type="button"
+            className="nm-btn"
+            lang="fr"
+            aria-pressed={state.lang === 'fr'}
+            title="Français"
+            onClick={() => handleSetLang('fr')}
+          >
+            FR
+          </button>
+          <button
+            type="button"
+            className="nm-btn"
+            lang="en"
+            aria-pressed={state.lang === 'en'}
+            title="English"
+            onClick={() => handleSetLang('en')}
+          >
+            EN
+          </button>
         </div>
 
         <button
@@ -1312,7 +1397,7 @@ export function App(): ReactElement {
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
             <path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
           </svg>
-          Réglages
+          {tr('Réglages', 'Settings')}
         </button>
 
         <ModeBar mode={state.mode} onSelectMode={handleSelectMode} />
@@ -1321,7 +1406,7 @@ export function App(): ReactElement {
           id="nm-toolbar"
           className="nm-toolbar"
           role="toolbar"
-          aria-label="Réglages du terminal"
+          aria-label={tr('Réglages du terminal', 'Terminal settings')}
           data-open={settingsOpen ? 'true' : 'false'}
         >
           {state.mode !== 'Ecoute' && (
@@ -1331,7 +1416,7 @@ export function App(): ReactElement {
               aria-pressed={state.muted}
               onClick={handleToggleMute}
             >
-              {state.muted ? 'Son : Muet' : 'Son : Activé'}
+              {state.muted ? tr('Son : Muet', 'Sound: Muted') : tr('Son : Activé', 'Sound: On')}
             </button>
           )}
 
@@ -1342,8 +1427,8 @@ export function App(): ReactElement {
             onClick={() => dispatch({ type: 'TOGGLE_PALETTE' })}
           >
             {state.palette === 'couleur'
-              ? 'Palette : Couleur'
-              : 'Palette : N&B Minitel 1'}
+              ? tr('Palette : Couleur', 'Palette: Colour')
+              : tr('Palette : N&B Minitel 1', 'Palette: B&W Minitel 1')}
           </button>
 
           <button
@@ -1352,7 +1437,7 @@ export function App(): ReactElement {
             aria-pressed={state.crtEnabled}
             onClick={() => dispatch({ type: 'TOGGLE_CRT' })}
           >
-            Tube cathodique
+            {tr('Tube cathodique', 'CRT tube')}
           </button>
 
           <button
@@ -1361,7 +1446,7 @@ export function App(): ReactElement {
             aria-pressed={state.hudVisible}
             onClick={handleToggleHudVisible}
           >
-            {state.hudVisible ? 'Fermer le capot' : 'Sous le capot'}
+            {state.hudVisible ? tr('Fermer le capot', 'Close the hood') : tr('Sous le capot', 'Under the hood')}
           </button>
         </div>
       </header>
@@ -1375,8 +1460,10 @@ export function App(): ReactElement {
           )}
           {state.noCarrierHint && state.mode === 'Ecoute' && (
             <div className="nm-banner nm-banner-hint" role="status">
-              Aucune porteuse V.23 entendue depuis 10 s : montez le volume de
-              l&apos;appareil serveur et rapprochez son haut-parleur du microphone.
+              {tr(
+                "Aucune porteuse V.23 entendue depuis 10 s : montez le volume de l'appareil serveur et rapprochez son haut-parleur du microphone.",
+                'No V.23 carrier heard for 10 s: turn up the volume of the server device and move its speaker closer to the microphone.',
+              )}
             </div>
           )}
           {state.notice && (
@@ -1399,13 +1486,16 @@ export function App(): ReactElement {
               <div
                 className="nm-chin-switches"
                 role="group"
-                aria-label="Aides de réception du terminal"
+                aria-label={tr('Aides de réception du terminal', 'Terminal reception aids')}
               >
                 <button
                   type="button"
                   className="nm-chin-switch"
                   aria-pressed={state.threshold === 'adaptive'}
-                  title="Recale automatiquement la radio si l’émetteur est déréglé"
+                  title={tr(
+                    'Recale automatiquement la radio si l’émetteur est déréglé',
+                    'Retunes the radio automatically if the transmitter is off-tune',
+                  )}
                   onClick={handleToggleThreshold}
                 >
                   <span
@@ -1413,13 +1503,16 @@ export function App(): ReactElement {
                     data-active={state.threshold === 'adaptive' ? 'true' : 'false'}
                     aria-hidden="true"
                   />
-                  <span>Accord auto</span>
+                  <span>{tr('Accord auto', 'Auto tuning')}</span>
                 </button>
                 <button
                   type="button"
                   className="nm-chin-switch"
                   aria-pressed={state.rxChannel === 'backward'}
-                  title={`Écoute la voie retour (${CHANNELS.backward.baud} bauds, ${CHANNELS.backward.markHz}/${CHANNELS.backward.spaceHz} Hz) sur les fichiers audio et au microphone`}
+                  title={tr(
+                    `Écoute la voie retour (${CHANNELS.backward.baud} bauds, ${CHANNELS.backward.markHz}/${CHANNELS.backward.spaceHz} Hz) sur les fichiers audio et au microphone`,
+                    `Listens to the return channel (${CHANNELS.backward.baud} baud, ${CHANNELS.backward.markHz}/${CHANNELS.backward.spaceHz} Hz) on audio files and on the microphone`,
+                  )}
                   onClick={handleToggleRxChannel}
                 >
                   <span
@@ -1427,7 +1520,7 @@ export function App(): ReactElement {
                     data-active={state.rxChannel === 'backward' ? 'true' : 'false'}
                     aria-hidden="true"
                   />
-                  <span>Écoute voie retour</span>
+                  <span>{tr('Écoute voie retour', 'Listen to return channel')}</span>
                 </button>
                 {(state.mode === 'Ecoute' || state.mode === 'Serveur') && (
                   <button
@@ -1436,8 +1529,14 @@ export function App(): ReactElement {
                     aria-pressed={state.backKeys}
                     title={
                       state.mode === 'Ecoute'
-                        ? `Envoie vos touches au serveur par le son, à ${CHANNELS.backward.baud} bauds`
-                        : `Écoute au micro les touches envoyées par le terminal, à ${CHANNELS.backward.baud} bauds`
+                        ? tr(
+                            `Envoie vos touches au serveur par le son, à ${CHANNELS.backward.baud} bauds`,
+                            `Sends your keys to the server by sound, at ${CHANNELS.backward.baud} baud`,
+                          )
+                        : tr(
+                            `Écoute au micro les touches envoyées par le terminal, à ${CHANNELS.backward.baud} bauds`,
+                            `Listens on the microphone for the keys sent by the terminal, at ${CHANNELS.backward.baud} baud`,
+                          )
                     }
                     onClick={handleToggleBackKeys}
                   >
@@ -1446,14 +1545,17 @@ export function App(): ReactElement {
                       data-active={state.backKeys ? 'true' : 'false'}
                       aria-hidden="true"
                     />
-                    <span>Clavier voie retour</span>
+                    <span>{tr('Clavier voie retour', 'Return channel keyboard')}</span>
                   </button>
                 )}
                 <button
                   type="button"
                   className="nm-chin-switch"
                   aria-pressed={state.voteOn}
-                  title="Répare la page en combinant plusieurs écoutes (touche Répétition)"
+                  title={tr(
+                    'Répare la page en combinant plusieurs écoutes (touche Répétition)',
+                    'Repairs the page by combining several receptions (Répétition key)',
+                  )}
                   onClick={handleToggleVote}
                 >
                   <span
@@ -1475,10 +1577,10 @@ export function App(): ReactElement {
                   <div
                     className="nm-server-bar"
                     role="group"
-                    aria-label="Diffusion rapide mode Serveur"
+                    aria-label={tr('Diffusion rapide mode Serveur', 'Quick broadcast in Server mode')}
                   >
                     <span className="nm-server-bar-label">
-                      Diffuser sur haut-parleur :
+                      {tr('Diffuser sur haut-parleur :', 'Play on the speaker:')}
                     </span>
                     <div className="nm-server-pills">
                       {ALL_SERVICE_IDS.map((svcId) => (
@@ -1511,10 +1613,13 @@ export function App(): ReactElement {
                     <div
                       className="nm-wav-bar"
                       role="group"
-                      aria-label="Écoute sur un second appareil"
+                      aria-label={tr('Écoute sur un second appareil', 'Listen on a second device')}
                     >
                       <span className="nm-server-bar-label">
-                        {`Archive audio (${state.router.lastOutput.downloadWav.label}) :`}
+                        {tr(
+                          `Archive audio (${state.router.lastOutput.downloadWav.label}) :`,
+                          `Audio archive (${state.router.lastOutput.downloadWav.label}):`,
+                        )}
                       </span>
                       <div className="nm-wav-links">
                         <a
@@ -1524,7 +1629,7 @@ export function App(): ReactElement {
                           )}
                           download={state.router.lastOutput.downloadWav.filename}
                         >
-                          Télécharger le .wav
+                          {tr('Télécharger le .wav', 'Download the .wav')}
                         </a>
                         <a
                           className="nm-btn nm-wav-link"
@@ -1534,7 +1639,7 @@ export function App(): ReactElement {
                           target="_blank"
                           rel="noreferrer"
                         >
-                          Lire sur un autre appareil
+                          {tr('Lire sur un autre appareil', 'Play on another device')}
                         </a>
                       </div>
                     </div>
@@ -1579,14 +1684,17 @@ export function App(): ReactElement {
                 {state.mode === 'Ecoute' && state.micState === 'on' && (
                   <div className="nm-server-bar">
                     <span className="nm-server-bar-label">
-                      Microphone actif — les pages V.23 reçues se dessinent automatiquement.
+                      {tr(
+                        'Microphone actif — les pages V.23 reçues se dessinent automatiquement.',
+                        'Microphone on: received V.23 pages draw themselves automatically.',
+                      )}
                     </span>
                     <button
                       type="button"
                       className="nm-btn nm-btn-fin"
                       onClick={handleDisconnect}
                     >
-                      Couper l&apos;écoute
+                      {tr("Couper l'écoute", 'Stop listening')}
                     </button>
                   </div>
                 )}
@@ -1679,7 +1787,7 @@ export function App(): ReactElement {
                   showBerChart={state.router?.activeServiceId === 'MATHS'}
                   voteProgression={getActiveVoteProgression(state.votes)}
                   showVoteCerPanel={
-                    state.router?.lastOutput.pageId === 'maths/vote' ||
+                    (state.router ? basePageId(state.router.lastOutput.pageId) === 'maths/vote' : false) ||
                     (getActiveVoteSummary(state.votes)?.receptions ?? 0) >= 2
                   }
                   canAutoRepeatVote={
@@ -1709,5 +1817,6 @@ export function App(): ReactElement {
         </div>
       </main>
     </div>
+    </LangProvider>
   );
 }

@@ -1,5 +1,6 @@
 import { useId, type FormEvent, type ReactElement } from 'react';
 import type { InputFieldSpec } from '../../services';
+import { useTr } from '../i18n';
 
 export interface InputOverlayProps {
   field: InputFieldSpec;
@@ -19,6 +20,7 @@ export function InputOverlay({
   onChangeText,
   onSubmitEnvoi,
 }: InputOverlayProps): ReactElement {
+  const tr = useTr();
   const inputId = useId();
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
@@ -29,7 +31,7 @@ export function InputOverlay({
   return (
     <form className="nm-input-bar" onSubmit={handleSubmit}>
       <label htmlFor={inputId} className="nm-input-label">
-        Saisie
+        {tr('Saisie', 'Input')}
       </label>
       <input
         id={inputId}
@@ -37,7 +39,7 @@ export function InputOverlay({
         className="nm-input-field"
         value={value}
         maxLength={field.maxLength}
-        placeholder="Tapez ici puis touchez Envoi…"
+        placeholder={tr('Tapez ici puis touchez Envoi…', 'Type here, then tap Envoi…')}
         enterKeyHint="send"
         autoComplete="off"
         autoCorrect="off"

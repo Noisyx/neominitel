@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactElement } from 'react';
 import { CHANNELS } from '../../modem';
+import { useTr } from '../i18n';
 import type { LineMode } from './ModeBar';
 
 export interface StartScreenProps {
@@ -15,6 +16,7 @@ export function StartScreen({
   mode = 'Seul',
   onConnect,
 }: StartScreenProps): ReactElement {
+  const tr = useTr();
   const buttonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -24,14 +26,24 @@ export function StartScreen({
   const isServer = mode === 'Serveur';
 
   return (
-    <div className="nm-start-overlay" role="region" aria-label="Écran d'accueil NeoMinitel">
+    <div
+      className="nm-start-overlay"
+      role="region"
+      aria-label={tr("Écran d'accueil NeoMinitel", 'NeoMinitel welcome screen')}
+    >
       <p className="nm-start-memorial">
-        30 juin 2012 : la France débranche le Minitel.
+        {tr('30 juin 2012 : la France débranche le Minitel.', 'June 30, 2012: France unplugs the Minitel.')}
       </p>
       <p className="nm-start-caption">
         {isServer
-          ? 'Mode Serveur : cet appareil diffuse un signal V.23 pur sur son haut-parleur pour un terminal voisin placé en mode Écoute.'
-          : `Ici, chaque page voyage à nouveau par le son d’un vrai modem V.23 à ${CHANNELS.forward.baud} bauds.`}
+          ? tr(
+              'Mode Serveur : cet appareil diffuse un signal V.23 pur sur son haut-parleur pour un terminal voisin placé en mode Écoute.',
+              'Server mode: this device plays a clean V.23 signal on its speaker for a nearby terminal in Listen mode.',
+            )
+          : tr(
+              `Ici, chaque page voyage à nouveau par le son d’un vrai modem V.23 à ${CHANNELS.forward.baud} bauds.`,
+              `Here, every page travels by sound again, through a real V.23 modem at ${CHANNELS.forward.baud} baud.`,
+            )}
       </p>
       <div className="nm-start-actions">
         <button
@@ -40,9 +52,9 @@ export function StartScreen({
           className="nm-btn nm-btn-connexion"
           onClick={onConnect}
         >
-          {isServer ? 'Connexion (Diffuser)' : 'Connexion'}
+          {isServer ? tr('Connexion (Diffuser)', 'Connexion (Broadcast)') : 'Connexion'}
         </button>
-        <span className="nm-kbd-hint">Touche Entrée ou Fin</span>
+        <span className="nm-kbd-hint">{tr('Touche Entrée ou Fin', 'Press Enter or End')}</span>
       </div>
     </div>
   );

@@ -3,7 +3,7 @@
 // byte-identical; 3615 DEFI uses them in the worker to haunt a player's page.
 import type { LevelDamage } from '../fantome/types';
 import { createChannel, modulate, writeWav } from '../modem';
-import { DEFI_KEY_PREFIX, type HauntingName } from '../services/types';
+import { DEFI_KEY_PREFIXES, type HauntingName } from '../services/types';
 import { C0 } from '../videotex';
 
 const DRONE_DB_BELOW_MODEM = 22; // >= 20 dB below modem signal (Req 5.1)
@@ -239,10 +239,17 @@ export interface LetterSpan {
 
 /** Letter runs of the secret word in a challenge page (right after `CLEF : `). */
 export function keyWordLetterSpans(bytes: Uint8Array): LetterSpan[] {
-  const prefix = Array.from(DEFI_KEY_PREFIX, (c) => c.charCodeAt(0));
+  const prefixes = Object.values(DEFI_KEY_PREFIXES).map((p) => Array.from(p, (c) => c.charCodeAt(0)));
   let at = -1;
-  for (let i = 0; i + prefix.length <= bytes.length && at < 0; i++) {
-    if (prefix.every((b, k) => bytes[i + k] === b)) at = i + prefix.length;
+  let prefix: number[] = prefixes[0];
+  for (let i = 0; i < bytes.length && at < 0; i++) {
+    for (const p of prefixes) {
+      if (i + p.length <= bytes.length && p.every((b, k) => bytes[i + k] === b)) {
+        at = i + p.length;
+        prefix = p;
+        break;
+      }
+    }
   }
   const spans: LetterSpan[] = [];
   if (at < 0) return spans;

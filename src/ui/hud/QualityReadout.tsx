@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import type { QualityEvent } from '../../modem';
+import { useTr } from '../i18n';
 
 export interface QualityReadoutProps {
   quality?: QualityEvent;
@@ -36,26 +37,27 @@ export function QualityReadout({
   parityErrors,
   framingErrors,
 }: QualityReadoutProps): ReactElement {
+  const tr = useTr();
   return (
-    <div className="nm-hud-stats" role="region" aria-label="Mesures de qualité du signal">
+    <div className="nm-hud-stats" role="region" aria-label={tr('Mesures de qualité du signal', 'Signal quality measurements')}>
       <div className="nm-stat-cell">
         <span className="nm-stat-label">SNR (3 kHz)</span>
         <span className="nm-stat-value">{formatDb(quality?.snr3kDb)}</span>
       </div>
       <div className="nm-stat-cell">
-        <span className="nm-stat-label">Eb/N0 reçu</span>
+        <span className="nm-stat-label">{tr('Eb/N0 reçu', 'Received Eb/N0')}</span>
         <span className="nm-stat-value">{formatDb(quality?.ebN0Db)}</span>
       </div>
       <div className="nm-stat-cell">
-        <span className="nm-stat-label">Décalage fréq.</span>
+        <span className="nm-stat-label">{tr('Décalage fréq.', 'Freq. offset')}</span>
         <span className="nm-stat-value">{formatSignedHz(quality?.offsetHz)}</span>
       </div>
       <div className="nm-stat-cell">
-        <span className="nm-stat-label">Débit reçu</span>
-        <span className="nm-stat-value">{`${cps.toFixed(0)} car/s`}</span>
+        <span className="nm-stat-label">{tr('Débit reçu', 'Received rate')}</span>
+        <span className="nm-stat-value">{tr(`${cps.toFixed(0)} car/s`, `${cps.toFixed(0)} char/s`)}</span>
       </div>
       <div className="nm-stat-cell">
-        <span className="nm-stat-label">Err. parité</span>
+        <span className="nm-stat-label">{tr('Err. parité', 'Parity err.')}</span>
         <span
           className="nm-stat-value"
           data-error={parityErrors > 0 ? 'true' : 'false'}
@@ -64,7 +66,7 @@ export function QualityReadout({
         </span>
       </div>
       <div className="nm-stat-cell">
-        <span className="nm-stat-label">Err. cadrage</span>
+        <span className="nm-stat-label">{tr('Err. cadrage', 'Framing err.')}</span>
         <span
           className="nm-stat-value"
           data-error={framingErrors > 0 ? 'true' : 'false'}
