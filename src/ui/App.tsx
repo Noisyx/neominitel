@@ -1355,21 +1355,6 @@ export function App(): ReactElement {
       : `${prefix}${serviceBadge} · ${tr('En ligne', 'Online')}`;
   })();
 
-  // Phones: the terminal settings (Son, Palette, Tube, Sous le capot) live in a menu so the
-  // Minitel gets the screen height. On wider screens the menu button is hidden (CSS).
-  const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
-  const topbarRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (!settingsOpen) return;
-    const onPointerDown = (event: PointerEvent): void => {
-      if (topbarRef.current && !topbarRef.current.contains(event.target as Node)) {
-        setSettingsOpen(false);
-      }
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [settingsOpen]);
-
   const isInteractiveServiceMode =
     state.mode === 'Seul' || state.mode === 'Serveur';
   // The LIBRE editor stays open (and keeps its drawing) while its author tries a challenge.
@@ -1389,78 +1374,35 @@ export function App(): ReactElement {
       </a>
       <header
         className="nm-topbar"
-        ref={topbarRef}
-        onKeyDown={(event) => {
-          // Escape closes the settings menu instead of reaching the Minitel keyboard (Annulation).
-          if (event.key === 'Escape' && settingsOpen) {
-            event.stopPropagation();
-            setSettingsOpen(false);
-          }
-        }}
       >
         <div className="nm-brand">
           <h1 className="nm-brand-title">NeoMinitel</h1>
           <span className="nm-brand-meta">
             {`V.23 · ${CHANNELS.forward.baud} / ${CHANNELS.backward.baud} ${tr('bauds', 'baud')}`}
           </span>
+          <div className="nm-lang-switch" role="group" aria-label={tr('Langue', 'Language')}>
+            <button
+              type="button"
+              className="nm-btn"
+              lang="fr"
+              aria-pressed={state.lang === 'fr'}
+              title="Français"
+              onClick={() => handleSetLang('fr')}
+            >
+              FR
+            </button>
+            <button
+              type="button"
+              className="nm-btn"
+              lang="en"
+              aria-pressed={state.lang === 'en'}
+              title="English"
+              onClick={() => handleSetLang('en')}
+            >
+              EN
+            </button>
+          </div>
         </div>
-
-        <div className="nm-lang-switch" role="group" aria-label={tr('Langue', 'Language')}>
-          <button
-            type="button"
-            className="nm-btn"
-            lang="fr"
-            aria-pressed={state.lang === 'fr'}
-            title="Français"
-            onClick={() => handleSetLang('fr')}
-          >
-            FR
-          </button>
-          <button
-            type="button"
-            className="nm-btn"
-            lang="en"
-            aria-pressed={state.lang === 'en'}
-            title="English"
-            onClick={() => handleSetLang('en')}
-          >
-            EN
-          </button>
-        </div>
-
-        <button
-          type="button"
-          className="nm-btn nm-fullscreen-btn"
-          aria-pressed={isFullscreen}
-          title={tr('Masque les barres du navigateur : le terminal gagne la hauteur qui lui manque', 'Hides the browser bars: the terminal gains the height it was missing')}
-          onClick={handleToggleFullscreen}
-        >
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-            {isFullscreen ? (
-              <path d="M6 2v4H2M10 14v-4h4M6 2 2 6M14 10l-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            ) : (
-              <path d="M2 6V2h4M14 10v4h-4M2 6l4-4M14 10l-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            )}
-          </svg>
-          {isFullscreen ? (
-            <span className="nm-fullscreen-label">{tr('Quitter le plein écran', 'Exit fullscreen')}</span>
-          ) : (
-            <span className="nm-fullscreen-label">{tr('Plein écran', 'Fullscreen')}</span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          className="nm-btn nm-settings-btn"
-          aria-expanded={settingsOpen}
-          aria-controls="nm-toolbar"
-          onClick={() => setSettingsOpen((open) => !open)}
-        >
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-            <path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
-          {tr('Réglages', 'Settings')}
-        </button>
 
         <ModeBar mode={state.mode} onSelectMode={handleSelectMode} />
 
@@ -1469,8 +1411,29 @@ export function App(): ReactElement {
           className="nm-toolbar"
           role="toolbar"
           aria-label={tr('Réglages du terminal', 'Terminal settings')}
-          data-open={settingsOpen ? 'true' : 'false'}
         >
+          <button
+            type="button"
+            className="nm-btn nm-fullscreen-btn"
+            aria-pressed={isFullscreen}
+            aria-label={isFullscreen ? tr('Quitter le plein écran', 'Exit fullscreen') : tr('Plein écran', 'Fullscreen')}
+            title={tr('Masque les barres du navigateur : le terminal gagne la hauteur qui lui manque', 'Hides the browser bars: the terminal gains the height it was missing')}
+            onClick={handleToggleFullscreen}
+          >
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              {isFullscreen ? (
+                <path d="M6 2v4H2M10 14v-4h4M6 2 2 6M14 10l-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              ) : (
+                <path d="M2 6V2h4M14 10v4h-4M2 6l4-4M14 10l-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              )}
+            </svg>
+            {isFullscreen ? (
+              <span className="nm-fullscreen-label">{tr('Quitter le plein écran', 'Exit fullscreen')}</span>
+            ) : (
+              <span className="nm-fullscreen-label">{tr('Plein écran', 'Fullscreen')}</span>
+            )}
+          </button>
+
           {state.mode !== 'Ecoute' && (
             <button
               type="button"
