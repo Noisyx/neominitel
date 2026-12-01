@@ -5,7 +5,8 @@ import { pathToFileURL } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { App, browserLanguages } from '../../src/ui/App';
 import { EN_PAGES } from '../../content/pages/en';
 import {
   ALL_SERVICE_IDS,
@@ -196,6 +197,19 @@ describe('i18n: French / English', () => {
     expect(rowToText(decodeBytes(res.challenge.bytes), 22)).toContain('KEY : Pumpkin');
     const passes = murmurePasses(res.challenge.bytes, 5, 7).map((b) => rowToText(decodeBytes(b), 22));
     expect(passes.every((row) => row.startsWith('KEY : ') && !row.includes('Pumpkin'))).toBe(true);
+  });
+
+  it('outside a browser the machine locale is ignored: App renders in French even when Node reports English (CI)', () => {
+    // GitHub runners report navigator.languages = ['en-US']; a French Windows reports fr-FR.
+    vi.stubGlobal('navigator', { languages: ['en-US'], language: 'en-US' });
+    try {
+      expect(browserLanguages()).toBeUndefined(); // no window: not a browser
+      const html = renderToStaticMarkup(createElement(App));
+      expect(html).toContain('30 juin 2012');
+      expect(html).toContain('aria-pressed="true" title="Français"');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('the interface follows the provider: French by default, English with LangProvider en', () => {
