@@ -10,7 +10,12 @@
       "wav": "transmissions/L1.wav",
       "feature": "none",
       "codeHash": "60fa09872d17b16dbb95dff6af379147eb2cb41530267fd0f6f74f16bf68d328",
-      "seedUsed": 1001
+      "seedUsed": 1001,
+      "en": {
+        "wav": "transmissions/L1.en.wav",
+        "codeHash": "01d7ea5d29d56f57a8c132dda1516aa52d6a4b052615fa6ae5eb80b4f94ef030",
+        "seedUsed": 1001
+      }
     },
     {
       "id": "L2",
@@ -20,7 +25,12 @@
       "wav": "transmissions/L2.wav",
       "feature": "parity",
       "codeHash": "14f7b8c23c874cbedcf8a7732580809ec5f33919c3e05fb715d4a123637889bf",
-      "seedUsed": 2003
+      "seedUsed": 2003,
+      "en": {
+        "wav": "transmissions/L2.en.wav",
+        "codeHash": "c8814f531876e7046191024cc331a78d422db18175fff193f98dfd5222b4b7b6",
+        "seedUsed": 2006
+      }
     },
     {
       "id": "L3",
@@ -30,7 +40,12 @@
       "wav": "transmissions/L3.wav",
       "feature": "adaptive",
       "codeHash": "b5931e330bc7f3a45c1a234d53e212e8a06ced97151cc5b8305d8dbad0248cd4",
-      "seedUsed": 3001
+      "seedUsed": 3001,
+      "en": {
+        "wav": "transmissions/L3.en.wav",
+        "codeHash": "82af065bb95d96f74ca9fe7f2c919a8f2a18734fd995f03aeadd2341d250e59e",
+        "seedUsed": 3001
+      }
     },
     {
       "id": "L4",
@@ -40,7 +55,12 @@
       "wav": "transmissions/L4.wav",
       "feature": "vote",
       "codeHash": "bfb10c4e3498c8268bca365c9c6cec3ac63268054d6ea87c5d1d30978f99d894",
-      "seedUsed": 4015
+      "seedUsed": 4015,
+      "en": {
+        "wav": "transmissions/L4.en.wav",
+        "codeHash": "45ec3538a6e5968ec76fa3e28bb9d71c1ce018daeb12ca3d2aedc980e846154f",
+        "seedUsed": 4169
+      }
     },
     {
       "id": "L5",
@@ -50,7 +70,12 @@
       "wav": "transmissions/L5.wav",
       "feature": "backward",
       "codeHash": "248f3d028276601d09edcfe85cbe7d559cd3c7e7af527fab8368e11670723828",
-      "seedUsed": 5001
+      "seedUsed": 5001,
+      "en": {
+        "wav": "transmissions/L5.en.wav",
+        "codeHash": "248f3d028276601d09edcfe85cbe7d559cd3c7e7af527fab8368e11670723828",
+        "seedUsed": 5001
+      }
     }
   ]
 }

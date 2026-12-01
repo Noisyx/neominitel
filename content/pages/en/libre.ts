@@ -1,14 +1,12 @@
 import { COLOURS, type PageSource } from '../../../src/videotex';
 import { LIBRE_ACCUEIL_PAGE, LIBRE_GUIDE_PAGE } from '../libre';
 
-// Function keys keep their French names (printed on the keyboard).
-
 export const LIBRE_ACCUEIL_PAGE_EN: PageSource = {
   id: `${LIBRE_ACCUEIL_PAGE.id}@en`,
-  status: '3615 LIBRE              MOSAIC WORKSHOP',
+  status: '3615 STUDIO             MOSAIC WORKSHOP',
   mosaics: LIBRE_ACCUEIL_PAGE.mosaics,
   rows: [
-    { row: 1, col: 1, segments: [{ text: ' 3615 LIBRE - ACOUSTIC VIDEOTEX STUDIO', fg: COLOURS.BLACK, bg: COLOURS.GREEN }] },
+    { row: 1, col: 1, segments: [{ text: ' 3615 STUDIO - ACOUSTIC VIDEOTEX STUDIO', fg: COLOURS.BLACK, bg: COLOURS.GREEN }] },
     { row: 3, col: 2, segments: [{ text: 'Draw your 40 x 24 page', fg: COLOURS.GREEN }] },
     { row: 4, col: 2, segments: [{ text: 'with text and mosaic blocks.', fg: COLOURS.GREEN }] },
     { row: 8, col: 2, segments: [{ text: 'The studio opens under the Minitel:', fg: COLOURS.WHITE }] },
@@ -22,7 +20,7 @@ export const LIBRE_ACCUEIL_PAGE_EN: PageSource = {
       segments: [
         { text: ' GUIDE ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
         { text: ' format details ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
-        { text: ' FIN ', fg: COLOURS.WHITE, bg: COLOURS.RED },
+        { text: ' END ', fg: COLOURS.WHITE, bg: COLOURS.RED },
         { text: ' quit', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
       ],
     },
@@ -31,9 +29,9 @@ export const LIBRE_ACCUEIL_PAGE_EN: PageSource = {
 
 export const LIBRE_GUIDE_PAGE_EN: PageSource = {
   id: `${LIBRE_GUIDE_PAGE.id}@en`,
-  status: '3615 LIBRE - GUIDE      G1 STUM STANDARD',
+  status: '3615 STUDIO - GUIDE    G1 STUM STANDARD',
   rows: [
-    { row: 1, col: 1, segments: [{ text: ' PAGE FORMAT IN 3615 LIBRE            ', fg: COLOURS.BLACK, bg: COLOURS.YELLOW }] },
+    { row: 1, col: 1, segments: [{ text: ' PAGE FORMAT IN 3615 STUDIO          ', fg: COLOURS.BLACK, bg: COLOURS.YELLOW }] },
     { row: 4, col: 2, segments: [{ text: 'Each G1 semigraphic cell of the', fg: COLOURS.WHITE }] },
     { row: 5, col: 2, segments: [{ text: 'Minitel is cut into 2 by 3 sub-blocks,', fg: COLOURS.WHITE }] },
     { row: 6, col: 2, segments: [{ text: 'giving 64 patterns coded on 7 bits.', fg: COLOURS.WHITE }] },
@@ -45,8 +43,8 @@ export const LIBRE_GUIDE_PAGE_EN: PageSource = {
       row: 20,
       col: 2,
       segments: [
-        { text: ' SOMMAIRE ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
-        { text: ' back to 3615 LIBRE home', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+        { text: ' MENU ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
+        { text: ' back to 3615 STUDIO home', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
       ],
     },
   ],

@@ -13,7 +13,7 @@ function stripDiacriticsToUpperAscii(code: string): string {
     .toUpperCase();
 }
 
-function formatCodeBanner(label: string, code: string): string {
+export function formatCodeBanner(label: string, code: string): string {
   const asciiCode = stripDiacriticsToUpperAscii(code);
   const core = ` -=* ${label} : ${asciiCode} *=- `;
   if (core.length >= 40) {

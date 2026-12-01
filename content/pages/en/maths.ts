@@ -9,8 +9,7 @@ import {
 } from '../maths';
 
 // English 3615 MATHS. Mosaic diagrams are reused by reference from the French pages; only the text
-// is translated. The Minitel function keys keep their French names (printed on the keyboard).
-// The pages of src/services/maths.ts (menu, FSK, bench, vote, guide) are static, so their English
+// is translated. The pages of src/services/maths.ts (menu, FSK, bench, vote, guide) are static, so their English
 // versions live here too, under the id `<french id>@en` (importing the service would be a cycle).
 
 /** Title bar: 40 characters wide like the French ones (a background colour fills the row). */
@@ -59,7 +58,7 @@ export const MATHS_COURS_FSK_PAGE_EN: PageSource = {
       row: 23,
       col: 2,
       segments: [
-        { text: ' SUITE ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
+        { text: ' NEXT ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
         { text: ' frame and parity', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
       ],
     },
@@ -111,7 +110,7 @@ export const MATHS_COURS_TRAME_PAGE_EN: PageSource = {
       row: 22,
       col: 2,
       segments: [
-        { text: ' SUITE ', fg: COLOURS.BLACK, bg: COLOURS.YELLOW },
+        { text: ' NEXT ', fg: COLOURS.BLACK, bg: COLOURS.YELLOW },
         { text: ' the discriminator', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
       ],
     },
@@ -147,7 +146,7 @@ export const MATHS_COURS_DISCRI_PAGE_EN: PageSource = {
       row: 23,
       col: 2,
       segments: [
-        { text: ' SUITE ', fg: COLOURS.WHITE, bg: COLOURS.BLUE },
+        { text: ' NEXT ', fg: COLOURS.WHITE, bg: COLOURS.BLUE },
         { text: ' the adaptive threshold', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
       ],
     },
@@ -183,7 +182,7 @@ export const MATHS_COURS_SEUIL_PAGE_EN: PageSource = {
       row: 22,
       col: 2,
       segments: [
-        { text: ' SUITE ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
+        { text: ' NEXT ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
         { text: ' BER and Eb/N0', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
       ],
     },
@@ -219,7 +218,7 @@ export const MATHS_COURS_BER_PAGE_EN: PageSource = {
       row: 23,
       col: 2,
       segments: [
-        { text: ' SUITE ', fg: COLOURS.WHITE, bg: COLOURS.RED },
+        { text: ' NEXT ', fg: COLOURS.WHITE, bg: COLOURS.RED },
         { text: ' the vote', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
       ],
     },
@@ -236,7 +235,7 @@ export const MATHS_COURS_VOTE_PAGE_EN: PageSource = {
       col: 1,
       segments: [{ text: bar(' 6. REPAIRING A PAGE BY VOTING'), fg: COLOURS.WHITE, bg: COLOURS.MAGENTA }],
     },
-    { row: 3, col: 2, segments: [{ text: 'REPETITION sends the page again. For', fg: COLOURS.WHITE }] },
+    { row: 3, col: 2, segments: [{ text: 'REPEAT sends the page again. For', fg: COLOURS.WHITE }] },
     { row: 4, col: 2, segments: [{ text: 'each cell, the terminal votes among', fg: COLOURS.WHITE }] },
     { row: 5, col: 2, segments: [{ text: 'all the receptions.', fg: COLOURS.WHITE }] },
     {
@@ -277,7 +276,7 @@ export const MATHS_COURS_VOTE_PAGE_EN: PageSource = {
       row: 22,
       col: 2,
       segments: [
-        { text: ' SOMMAIRE ', fg: COLOURS.WHITE, bg: COLOURS.MAGENTA },
+        { text: ' MENU ', fg: COLOURS.WHITE, bg: COLOURS.MAGENTA },
         { text: ' MATHS menu', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
       ],
     },
@@ -333,7 +332,7 @@ export const MATHS_ACCUEIL_PAGE_EN: PageSource = {
       row: 18,
       col: 2,
       segments: [
-        { text: ' SUITE ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
+        { text: ' NEXT ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
         { text: ' browse ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
         { text: ' GUIDE ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
         { text: ' help', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
@@ -375,9 +374,9 @@ export const MATHS_FSK_PAGE_EN: PageSource = {
       row: 19,
       col: 2,
       segments: [
-        { text: ' SUITE ', fg: COLOURS.BLACK, bg: COLOURS.YELLOW },
+        { text: ' NEXT ', fg: COLOURS.BLACK, bg: COLOURS.YELLOW },
         { text: ' BER bench  ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
-        { text: ' SOMMAIRE ', fg: COLOURS.BLACK, bg: COLOURS.YELLOW },
+        { text: ' MENU ', fg: COLOURS.BLACK, bg: COLOURS.YELLOW },
         { text: ' menu', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
       ],
     },
@@ -406,9 +405,9 @@ export const MATHS_BANC_PAGE_EN: PageSource = {
       row: 21,
       col: 2,
       segments: [
-        { text: ' REPETITION ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
+        { text: ' REPEAT ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
         { text: ' restart ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
-        { text: ' SUITE ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
+        { text: ' NEXT ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
         { text: ' Vote', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
       ],
     },
@@ -435,9 +434,9 @@ export const MATHS_VOTE_PAGE_EN: PageSource = {
       row: 21,
       col: 2,
       segments: [
-        { text: ' REPETITION ', fg: COLOURS.WHITE, bg: COLOURS.MAGENTA },
+        { text: ' REPEAT ', fg: COLOURS.WHITE, bg: COLOURS.MAGENTA },
         { text: ' +1 copy ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
-        { text: ' SOMMAIRE ', fg: COLOURS.WHITE, bg: COLOURS.MAGENTA },
+        { text: ' MENU ', fg: COLOURS.WHITE, bg: COLOURS.MAGENTA },
         { text: ' menu', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
       ],
     },
@@ -453,7 +452,7 @@ export const MATHS_GUIDE_PAGE_EN: PageSource = {
       col: 1,
       segments: [{ text: bar(' HELP FOR THE 3615 MATHS SERVICE'), fg: COLOURS.WHITE, bg: COLOURS.BLUE }],
     },
-    { row: 4, col: 2, segments: [{ text: '- Type 1 to 4 then ENVOI (4 = COURSE)', fg: COLOURS.WHITE }] },
+    { row: 4, col: 2, segments: [{ text: '- Type 1 to 4 then SEND (4 = COURSE)', fg: COLOURS.WHITE }] },
     { row: 6, col: 2, segments: [{ text: '- On BENCH: move the Eb/N0 slider', fg: COLOURS.CYAN }] },
     { row: 7, col: 2, segments: [{ text: '  to plot the points on the HUD.', fg: COLOURS.CYAN }] },
     { row: 9, col: 2, segments: [{ text: '- On VOTE: accumulate 1, 3, 5, 7 copies', fg: COLOURS.YELLOW }] },
@@ -462,7 +461,7 @@ export const MATHS_GUIDE_PAGE_EN: PageSource = {
       row: 19,
       col: 2,
       segments: [
-        { text: ' SOMMAIRE ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
+        { text: ' MENU ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
         { text: ' back to the MATHS menu', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
       ],
     },

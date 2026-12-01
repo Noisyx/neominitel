@@ -17,14 +17,20 @@ export interface RawAudioSettingsSummary {
 export interface RawAudioCheckResult {
   rawOk: boolean;
   settings: RawAudioSettingsSummary;
-  /** French explanation of ignored raw-audio constraints when `rawOk === false`. */
+  /** Explanation (French, or English with `lang: 'en'`) of ignored raw-audio constraints when `rawOk === false`. */
   warningMessage: string | null;
 }
 
-function formatFlagFr(val: boolean | undefined): string {
-  if (val === true) return 'activé';
-  if (val === false) return 'désactivé';
-  return 'inconnu';
+/** Language of the messages built here (`fr` when missing). Local pick: src/audio stays free of src/ui. */
+export type CaptureLang = 'fr' | 'en';
+function pick(lang: CaptureLang | undefined, fr: string, en: string): string {
+  return lang === 'en' ? en : fr;
+}
+
+function formatFlagFr(val: boolean | undefined, lang?: CaptureLang): string {
+  if (val === true) return pick(lang, 'activé', 'on');
+  if (val === false) return pick(lang, 'désactivé', 'off');
+  return pick(lang, 'inconnu', 'unknown');
 }
 
 /**
@@ -33,6 +39,7 @@ function formatFlagFr(val: boolean | undefined): string {
  */
 export function evaluateRawAudioSettings(
   rawSettings: MediaTrackSettings | RawAudioSettingsSummary,
+  lang?: CaptureLang,
 ): RawAudioCheckResult {
   const settings: RawAudioSettingsSummary = {
     echoCancellation: rawSettings.echoCancellation,
@@ -56,15 +63,19 @@ export function evaluateRawAudioSettings(
   }
 
   const details = [
-    `annulation d’écho : ${formatFlagFr(settings.echoCancellation)}`,
-    `réduction de bruit : ${formatFlagFr(settings.noiseSuppression)}`,
-    `gain automatique : ${formatFlagFr(settings.autoGainControl)}`,
+    `${pick(lang, 'annulation d’écho : ', 'echo cancellation: ')}${formatFlagFr(settings.echoCancellation, lang)}`,
+    `${pick(lang, 'réduction de bruit : ', 'noise suppression: ')}${formatFlagFr(settings.noiseSuppression, lang)}`,
+    `${pick(lang, 'gain automatique : ', 'auto gain: ')}${formatFlagFr(settings.autoGainControl, lang)}`,
   ].join(', ');
 
   return {
     rawOk: false,
     settings,
-    warningMessage: `Attention : le navigateur applique un traitement audio qui peut dégrader le signal V.23 (${details}).`,
+    warningMessage: pick(
+      lang,
+      `Attention : le navigateur applique un traitement audio qui peut dégrader le signal V.23 (${details}).`,
+      `Warning: the browser applies audio processing that may degrade the V.23 signal (${details}).`,
+    ),
   };
 }
 
@@ -80,12 +91,15 @@ export interface CaptureFailure {
   message: string;
 }
 
-export function classifyCaptureError(err: unknown): CaptureFailure {
+export function classifyCaptureError(err: unknown, lang?: CaptureLang): CaptureFailure {
   if (typeof window !== 'undefined' && !window.isSecureContext) {
     return {
       kind: 'insecure-context',
-      message:
+      message: pick(
+        lang,
         'L’accès au microphone nécessite une page servie en HTTPS (ou localhost en développement).',
+        'Microphone access requires a page served over HTTPS (or localhost in development).',
+      ),
     };
   }
 
@@ -97,21 +111,33 @@ export function classifyCaptureError(err: unknown): CaptureFailure {
   ) {
     return {
       kind: 'denied',
-      message: 'L’autorisation d’utiliser le microphone a été refusée.',
+      message: pick(
+        lang,
+        'L’autorisation d’utiliser le microphone a été refusée.',
+        'Permission to use the microphone was denied.',
+      ),
     };
   }
   if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
     return {
       kind: 'no-device',
-      message: 'Aucun microphone n’a été détecté sur cet appareil.',
+      message: pick(
+        lang,
+        'Aucun microphone n’a été détecté sur cet appareil.',
+        'No microphone was detected on this device.',
+      ),
     };
   }
   return {
     kind: 'unknown',
     message:
       err instanceof Error
-        ? `Impossible d’ouvrir le microphone (${err.message}).`
-        : 'Impossible d’ouvrir le microphone.',
+        ? pick(
+            lang,
+            `Impossible d’ouvrir le microphone (${err.message}).`,
+            `Could not open the microphone (${err.message}).`,
+          )
+        : pick(lang, 'Impossible d’ouvrir le microphone.', 'Could not open the microphone.'),
   };
 }
 
@@ -139,14 +165,17 @@ function getAudioContextCtor(): AudioContextConstructor | null {
  * Requests raw microphone audio, checks `track.getSettings()`, instantiates the capture
  * `AudioWorkletNode`, and wires a direct `MessageChannel` to the DSP Web Worker.
  */
-export async function startMicrophoneCapture(): Promise<StartCaptureResult> {
+export async function startMicrophoneCapture(lang?: CaptureLang): Promise<StartCaptureResult> {
   if (typeof window !== 'undefined' && !window.isSecureContext) {
     return {
       ok: false,
       error: {
         kind: 'insecure-context',
-        message:
+        message: pick(
+          lang,
           'L’accès au microphone nécessite HTTPS (ou localhost en développement).',
+          'Microphone access requires HTTPS (or localhost in development).',
+        ),
       },
     };
   }
@@ -160,7 +189,11 @@ export async function startMicrophoneCapture(): Promise<StartCaptureResult> {
       ok: false,
       error: {
         kind: 'unsupported',
-        message: 'Ce navigateur ne prend pas en charge la capture microphone WebRTC.',
+        message: pick(
+          lang,
+          'Ce navigateur ne prend pas en charge la capture microphone WebRTC.',
+          'This browser does not support WebRTC microphone capture.',
+        ),
       },
     };
   }
@@ -171,7 +204,7 @@ export async function startMicrophoneCapture(): Promise<StartCaptureResult> {
       ok: false,
       error: {
         kind: 'unsupported',
-        message: 'Web Audio API indisponible sur ce navigateur.',
+        message: pick(lang, 'Web Audio API indisponible sur ce navigateur.', 'Web Audio API unavailable in this browser.'),
       },
     };
   }
@@ -183,14 +216,14 @@ export async function startMicrophoneCapture(): Promise<StartCaptureResult> {
       video: false,
     });
   } catch (err) {
-    return { ok: false, error: classifyCaptureError(err) };
+    return { ok: false, error: classifyCaptureError(err, lang) };
   }
 
   const track = stream.getAudioTracks()[0];
   const rawSettings = track && typeof track.getSettings === 'function'
     ? track.getSettings()
     : {};
-  const rawCheck = evaluateRawAudioSettings(rawSettings);
+  const rawCheck = evaluateRawAudioSettings(rawSettings, lang);
 
   let ctx: AudioContext | null = null;
   try {
@@ -199,7 +232,7 @@ export async function startMicrophoneCapture(): Promise<StartCaptureResult> {
       await ctx.resume();
     }
     if (!ctx.audioWorklet) {
-      throw new Error('AudioWorklet non pris en charge');
+      throw new Error(pick(lang, 'AudioWorklet non pris en charge', 'AudioWorklet not supported'));
     }
 
     await ctx.audioWorklet.addModule(captureWorkletUrl);
@@ -255,6 +288,6 @@ export async function startMicrophoneCapture(): Promise<StartCaptureResult> {
     if (ctx) {
       void ctx.close();
     }
-    return { ok: false, error: classifyCaptureError(err) };
+    return { ok: false, error: classifyCaptureError(err, lang) };
   }
 }

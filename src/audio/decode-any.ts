@@ -40,14 +40,20 @@ export type DecodeAnyResult =
 
 export const DECODE_ANY_ERROR_FR =
   "Ce fichier audio n'a pas pu être décodé par ce navigateur (format non pris en charge).";
+export const DECODE_ANY_ERROR_EN =
+  'This audio file could not be decoded by this browser (unsupported format).';
 
 /**
  * WAV bytes for the worker: a WAV file is returned unchanged; any other file is decoded with
  * `decodeAudioData`, mixed to mono and written as a 16-bit WAV at DECODE_ANY_SAMPLE_RATE.
  */
-export async function audioFileToWav(bytes: Uint8Array): Promise<DecodeAnyResult> {
+export async function audioFileToWav(
+  bytes: Uint8Array,
+  lang?: 'fr' | 'en',
+): Promise<DecodeAnyResult> {
+  const DECODE_ANY_ERROR = lang === 'en' ? DECODE_ANY_ERROR_EN : DECODE_ANY_ERROR_FR;
   if (isRiffWave(bytes)) return { ok: true, wav: bytes, converted: false };
-  if (typeof OfflineAudioContext === 'undefined') return { ok: false, message: DECODE_ANY_ERROR_FR };
+  if (typeof OfflineAudioContext === 'undefined') return { ok: false, message: DECODE_ANY_ERROR };
   try {
     const ctx = new OfflineAudioContext(1, 1, DECODE_ANY_SAMPLE_RATE);
     const copy = bytes.slice().buffer;
@@ -55,11 +61,11 @@ export async function audioFileToWav(bytes: Uint8Array): Promise<DecodeAnyResult
     const channels: Float32Array[] = [];
     for (let c = 0; c < decoded.numberOfChannels; c++) channels.push(decoded.getChannelData(c));
     const mono = mixToMono(channels);
-    if (mono.length === 0) return { ok: false, message: DECODE_ANY_ERROR_FR };
+    if (mono.length === 0) return { ok: false, message: DECODE_ANY_ERROR };
     const wav = writeWav(mono, decoded.sampleRate);
-    if (!wav.ok) return { ok: false, message: DECODE_ANY_ERROR_FR };
+    if (!wav.ok) return { ok: false, message: DECODE_ANY_ERROR };
     return { ok: true, wav: wav.value, converted: true };
   } catch {
-    return { ok: false, message: DECODE_ANY_ERROR_FR };
+    return { ok: false, message: DECODE_ANY_ERROR };
   }
 }

@@ -8,14 +8,22 @@
 - [x] 2. English pages `[MVP]`
   - [x] 2.1 3615 SOMMAIRE (4 pages).
   - [x] 2.2 3615 MATHS (6 course pages, menu, FSK, bench, vote, guide).
-  - [x] 2.3 3615 FANTOME (welcome, guide, 5 stories, final; built pages; English level titles and hints). Recordings stay French.
+  - [x] 2.3 3615 FANTOME (welcome, guide, 5 stories, final; built pages; English level titles and hints).
   - [x] 2.4 3615 LIBRE, GALERIE, DEFI (static and built pages, `KEY : ` key line, decoy page).
   - _Requirements: 2.1-2.6_
 - [x] 3. English interface `[MVP]`
-  - Every text of `src/ui/` as a French / English pair; error messages take a language; mode labels Solo / Listen / Server / File; Minitel key names stay French.
+  - Every text of `src/ui/` as a French / English pair; error messages take a language; mode labels Solo / Listen / Server / File.
   - _Requirements: 1.4, 2.5_
 - [x] 4. Property tests I1-I5 `[MVP]`
   - `tests/properties/i18n.test.ts`.
   - _Requirements: 3.1-3.3_
-- [ ] 5. Browser QA and merge `[MVP]`
-  - Headless QA in both languages; full suite, build; PR to `main`.
+- [x] 5. Browser QA and merge `[MVP]`
+  - Headless QA in both languages; full suite, build; PR #34 merged to `main`, CI fix merged.
+- [ ] 6. Complete English version (option C) `[MVP]`
+  - [x] 6.1 Service codes: `service-names.ts`, `resolveServiceCode` accepts both names, status bar badge, English pages.
+  - [x] 6.2 Key names: English keycaps and tooltips, English names on every English page and built page; LIBRE status line in the language.
+  - [x] 6.3 FANTOME English recordings: English transmission pages, `levels.json` `en` blocks, generator `--lang`, manifest `en` entries, service plays `.en.wav` and checks the English hash; calibration notes.
+  - [x] 6.4 Last French-only texts: microphone errors, raw-audio warning, file decoding, document title.
+  - [x] 6.5 Property tests I6-I10.
+  - [ ] 6.6 Browser QA in English (every service, FANTOME L1 with the English recording) and merge. QA done on 2 Dec (20/20 checks); merge pending.
+  - _Requirements: 1.3, 2.1, 2.5-2.7, 3.2, 3.4, 4.1_

@@ -410,7 +410,12 @@ describe('fantome Task 4 & 6: Runtime service, real-time playWav streaming, and 
 
   it('H4 no leak: no file in dist/ or public/ contains any code (normalized or not) as a substring', () => {
     const levels = loadLevels();
-    const rawCodes = [...levels.map((l) => l.code), 'Phantasme'];
+    // French codes, English codes (i18n: `en.code`) and the unused placeholder.
+    const rawCodes = [
+      ...levels.map((l) => l.code),
+      ...levels.flatMap((l) => (l.en ? [l.en.code] : [])),
+      'Phantasme',
+    ];
 
     const needles = new Set<string>();
     for (const code of rawCodes) {
@@ -450,6 +455,8 @@ describe('fantome Task 4 & 6: Runtime service, real-time playWav streaming, and 
       'Catacombe',
       'Ectoplasme',
       'Crépuscule',
+      'Sepulchre',
+      'Twilight',
       'Phantasme',
       'Vélizy 1982',
     );

@@ -39,7 +39,7 @@ export function InputOverlay({
         className="nm-input-field"
         value={value}
         maxLength={field.maxLength}
-        placeholder={tr('Tapez ici puis touchez Envoi…', 'Type here, then tap Envoi…')}
+        placeholder={tr('Tapez ici puis touchez Envoi…', 'Type here, then tap Send…')}
         enterKeyHint="send"
         autoComplete="off"
         autoCorrect="off"

@@ -396,6 +396,39 @@ above. If L2 fails in a real room, a first lever is its Eb/N0 (13.5 → 14.5 dB,
 above found to still show 4 to 5 hatched cells), to be measured with this script before changing
 `levels.json`.
 
+### English recordings (i18n, 26 Nov 2026)
+
+In English mode 3615 FANTOME plays `L<n>.en.wav` and checks the English code (the French code is
+also accepted). The French WAVs, seeds and hashes are untouched (I9 compares the five SHA-256 of the
+WAV files and the five `codeHash` / `seedUsed` values with the values before this change). The
+English pages are `content/fantome/transmission-pages-en.ts` (same mosaics, code on row 13, banner
+`KEY :`), the codes sit in `content/fantome/levels.json` (`en` block, never served). Same damage,
+same salt, same seed search (`npx tsx scripts/generate-transmissions.ts --lang en` regenerates only
+the English files; `--verify-only` checks both languages). Simulation figures of the app pipeline,
+not hardware measurements.
+
+| Level | English code | Start seed | Seed used | Page errors (feature on) | Feature-off code-row CER | Other margin |
+|---|---|---|---|---|---|---|
+| L1 | Sepulchre | 1001 | 1001 | 0 | – | |
+| L2 | Catacomb | 2003 | 2006 | 7 hatched cells, code row intact | – | French L2: seed 2003 |
+| L3 | Ectoplasm | 3001 | 3001 | 0 | 100 % | |
+| L4 | Twilight | 4169 | 4169 | 0 | 80 % | min 3 agreeing votes on every code-row cell, 7 receptions grouped |
+| L5 | Revenant | 5001 | 5001 | 0 | 100 % | same word as the French code, hence the same hash |
+
+- **L4 start seed.** With the default start seed 4001 no seed of the 50 attempts met the generation
+  margin (at least 3 agreeing votes on each code-row cell and at least 60 % feature-off CER): the best
+  ones had a minimum of 2 agreeing votes. A scan of seeds 4001 to 4250 for "Twilight" found the first
+  seed meeting the margin at 4169, so the English L4 starts the search there (`en.seed` in
+  `levels.json`). The French L4 needed seed 4015 (78 % feature-off CER), so the French and English
+  margins are of the same kind; the English one is a little better on feature-off CER (80 %).
+- **L5.** "Revenant" is a French and an English word, so both languages share the code and its
+  hash; the English WAV still differs (English decoy and page text).
+- **Not measured yet:** the simulated acoustic margin table above (noise, clock, echo) was not rerun
+  on the `.en.wav` files; the generation margin and `--verify-only` are the only checks so far. The
+  English texts are shorter than the French ones, so the code row starts earlier in the page
+  (L4: byte 313 instead of 339 out of 539 and 580), which does not change the burst pattern phase
+  noticeably (same fraction of the page).
+
 ## Sound postcard through a voice codec (neominitel-plus task 2)
 
 Question: a postcard (16 kHz WAV, connection sequence + page) is sent in a chat app. Does the page survive the app's lossy compression?

@@ -3,15 +3,17 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  buildTransmissionPage,
-  FANTOME_DECOY_L5_PAGE,
-} from '../content/fantome/transmission-pages';
+  buildAnyTransmissionPage,
+  decoyPageFor,
+} from '../content/fantome/transmission-pages-en';
 import { normalizeFantomeCode } from '../src/fantome/normalize';
 import type {
   FantomeFeature,
   FantomeManifest,
+  LevelDamage,
   LevelSource,
   ManifestLevel,
+  ManifestLevelEn,
 } from '../src/fantome/types';
 import {
   createDemodulator,
@@ -82,7 +84,7 @@ export function synthesizeLevelWav(
   seedCandidate: number,
   sampleRate = FANTOME_WAV_SAMPLE_RATE,
 ): { wavBytes: Uint8Array; referenceScreen: Screen } {
-  const txPage = buildTransmissionPage(
+  const txPage = buildAnyTransmissionPage(
     level.transmissionPage,
     level.code,
     level.codeRow,
@@ -177,7 +179,7 @@ export function synthesizeLevelWav(
     }
 
     case 'backward': {
-      const decoyEncoded = encodePage(FANTOME_DECOY_L5_PAGE);
+      const decoyEncoded = encodePage(decoyPageFor(level.damage.decoyPage));
       if (!decoyEncoded.ok) {
         throw new Error('Failed to encode decoy page for L5');
       }
@@ -417,7 +419,7 @@ export function verifyLevelWav(
   level: LevelSource,
   wavBytes: Uint8Array,
 ): VerificationOutcome {
-  const txPage = buildTransmissionPage(
+  const txPage = buildAnyTransmissionPage(
     level.transmissionPage,
     level.code,
     level.codeRow,
@@ -516,12 +518,91 @@ export function verifyLevelWav(
   };
 }
 
+export type GenerateLang = 'fr' | 'en' | 'all';
+
 export interface GenerateOptions {
   readonly levelsPath?: string;
   readonly outDir?: string;
   readonly sampleRate?: number;
   readonly salt?: string;
   readonly quiet?: boolean;
+  /**
+   * Which recordings to (re)generate. Default `'all'`. With `'en'` the French WAVs and the French
+   * manifest entries already in `outDir` are left untouched (the manifest must exist); with `'fr'`
+   * the English entries already in the manifest are kept.
+   */
+  readonly lang?: GenerateLang;
+}
+
+/**
+ * The level as generated in `lang`: the English variant swaps page, code, seed and decoy page and
+ * keeps the damage. Returns `null` when the level has no English variant.
+ */
+export function localizeLevel(
+  level: LevelSource,
+  lang: 'fr' | 'en',
+): LevelSource | null {
+  if (lang === 'fr') return level;
+  const en = level.en;
+  if (en === undefined) return null;
+  const damage: LevelDamage =
+    level.damage.kind === 'backward' && en.decoyPage !== undefined
+      ? { ...level.damage, decoyPage: en.decoyPage }
+      : level.damage;
+  return {
+    ...level,
+    transmissionPage: en.transmissionPage,
+    code: en.code,
+    seed: en.seed,
+    damage,
+  };
+}
+
+/** Seed search of one (possibly localized) level: first seed that passes verification with margin. */
+function searchLevelSeed(
+  level: LevelSource,
+  sampleRate: number,
+  quiet: boolean,
+  label: string,
+): { seed: number; wav: Uint8Array } {
+  let lastFailure = 'unknown failure';
+
+  for (let attempt = 0; attempt < MAX_SEED_ATTEMPTS; attempt++) {
+    const candidateSeed = level.seed + attempt;
+    const { wavBytes } = synthesizeLevelWav(level, candidateSeed, sampleRate);
+    const check = verifyLevelWav(level, wavBytes);
+    // For L4 whisper generation, require >= 3 agreeing votes on every code-row cell and
+    // >= 60% feature-OFF CER so acoustic playback perturbations and extra bursts retain margin.
+    const hasGenerationMargin =
+      level.damage.kind !== 'whisper' ||
+      ((check.minCodeRowAgreeOn ?? 0) >= 3 &&
+        (check.cerFeatureOff ?? 0) >= 0.6);
+    if (check.ok && hasGenerationMargin) {
+      if (!quiet) {
+        const offText =
+          check.cerFeatureOff !== undefined
+            ? `, feature-OFF CER=${(check.cerFeatureOff * 100).toFixed(0)}%`
+            : '';
+        const agreeText =
+          check.minCodeRowAgreeOn !== undefined && level.damage.kind === 'whisper'
+            ? `, minAgree=${check.minCodeRowAgreeOn}`
+            : '';
+        console.log(
+          `[fantome] ${label} (${level.title}): OK on seed ${candidateSeed} (attempt ${attempt + 1}/${MAX_SEED_ATTEMPTS}, pageErrors=${check.pageErrorCellsOn}${agreeText}${offText})`,
+        );
+      }
+      return { seed: candidateSeed, wav: wavBytes };
+    }
+    lastFailure = `seed ${candidateSeed}: ${
+      check.ok
+        ? `insufficient margin (minAgree=${check.minCodeRowAgreeOn ?? 0}, cerOff=${((check.cerFeatureOff ?? 0) * 100).toFixed(0)}%)`
+        : (check.reason ?? 'failed')
+    }`;
+  }
+
+  throw new Error(
+    `[fantome] Level ${label} (${level.title}) failed verification across all ${MAX_SEED_ATTEMPTS} seeds. Last attempt: ${lastFailure}`,
+  );
 }
 
 export function generateAllTransmissions(
@@ -532,74 +613,85 @@ export function generateAllTransmissions(
     options?.levelsPath ?? join(rootDir, 'content', 'fantome', 'levels.json');
   const outDir = options?.outDir ?? join(rootDir, 'public', 'transmissions');
   const sampleRate = options?.sampleRate ?? FANTOME_WAV_SAMPLE_RATE;
-  const salt = options?.salt ?? DEFAULT_MANIFEST_SALT;
+  const lang = options?.lang ?? 'all';
+  const quiet = options?.quiet ?? false;
+  const manifestPath = join(outDir, 'manifest.json');
 
   const levels = JSON.parse(
     readFileSync(levelsPath, 'utf8'),
   ) as readonly LevelSource[];
   mkdirSync(outDir, { recursive: true });
 
+  const existing: FantomeManifest | null = existsSync(manifestPath)
+    ? (JSON.parse(readFileSync(manifestPath, 'utf8')) as FantomeManifest)
+    : null;
+  if (lang === 'en' && existing === null) {
+    throw new Error(
+      `[fantome] --lang en needs the French manifest at ${manifestPath} (run the French generation first)`,
+    );
+  }
+  // English-only runs keep the salt of the committed French manifest.
+  const salt =
+    lang === 'en' && existing !== null
+      ? existing.salt
+      : (options?.salt ?? DEFAULT_MANIFEST_SALT);
+
   const manifestLevels: ManifestLevel[] = [];
 
   for (const level of levels) {
-    let chosenSeed: number | null = null;
-    let chosenWav: Uint8Array | null = null;
-    let lastFailure = 'unknown failure';
+    const previous = existing?.levels.find((l) => l.id === level.id);
 
-    for (let attempt = 0; attempt < MAX_SEED_ATTEMPTS; attempt++) {
-      const candidateSeed = level.seed + attempt;
-      const { wavBytes } = synthesizeLevelWav(level, candidateSeed, sampleRate);
-      const check = verifyLevelWav(level, wavBytes);
-      // For L4 whisper generation, require >= 3 agreeing votes on every code-row cell and
-      // >= 60% feature-OFF CER so acoustic playback perturbations and extra bursts retain margin.
-      const hasGenerationMargin =
-        level.damage.kind !== 'whisper' ||
-        ((check.minCodeRowAgreeOn ?? 0) >= 3 &&
-          (check.cerFeatureOff ?? 0) >= 0.6);
-      if (check.ok && hasGenerationMargin) {
-        chosenSeed = candidateSeed;
-        chosenWav = wavBytes;
-        if (!options?.quiet) {
-          const offText =
-            check.cerFeatureOff !== undefined
-              ? `, feature-OFF CER=${(check.cerFeatureOff * 100).toFixed(0)}%`
-              : '';
-          const agreeText =
-            check.minCodeRowAgreeOn !== undefined && level.damage.kind === 'whisper'
-              ? `, minAgree=${check.minCodeRowAgreeOn}`
-              : '';
-          console.log(
-            `[fantome] ${level.id} (${level.title}): OK on seed ${chosenSeed} (attempt ${attempt + 1}/${MAX_SEED_ATTEMPTS}, pageErrors=${check.pageErrorCellsOn}${agreeText}${offText})`,
-          );
-        }
-        break;
+    // French part: regenerated, or copied untouched from the committed manifest (English-only run).
+    let frEntry: Omit<ManifestLevel, 'en'>;
+    if (lang === 'en') {
+      if (previous === undefined) {
+        throw new Error(`[fantome] --lang en: level ${level.id} missing from the French manifest`);
       }
-      lastFailure = `seed ${candidateSeed}: ${
-        check.ok
-          ? `insufficient margin (minAgree=${check.minCodeRowAgreeOn ?? 0}, cerOff=${((check.cerFeatureOff ?? 0) * 100).toFixed(0)}%)`
-          : (check.reason ?? 'failed')
-      }`;
+      frEntry = {
+        id: previous.id,
+        title: previous.title,
+        hint: previous.hint,
+        storyPage: previous.storyPage,
+        wav: previous.wav,
+        feature: previous.feature,
+        codeHash: previous.codeHash,
+        seedUsed: previous.seedUsed,
+      };
+    } else {
+      const found = searchLevelSeed(level, sampleRate, quiet, level.id);
+      const wavFilename = `${level.id}.wav`;
+      writeFileSync(join(outDir, wavFilename), found.wav);
+      frEntry = {
+        id: level.id,
+        title: level.title,
+        hint: level.hint,
+        storyPage: level.storyPage,
+        wav: `transmissions/${wavFilename}`,
+        feature: level.feature,
+        codeHash: hashLevelCode(salt, level.code),
+        seedUsed: found.seed,
+      };
     }
 
-    if (chosenSeed === null || chosenWav === null) {
-      throw new Error(
-        `[fantome] Level ${level.id} (${level.title}) failed verification across all ${MAX_SEED_ATTEMPTS} seeds. Last attempt: ${lastFailure}`,
-      );
+    // English part: regenerated, or kept from the committed manifest (French-only run).
+    let enEntry: ManifestLevelEn | undefined;
+    if (lang === 'fr') {
+      enEntry = previous?.en !== undefined && existing?.salt === salt ? previous.en : undefined;
+    } else {
+      const enLevel = localizeLevel(level, 'en');
+      if (enLevel !== null) {
+        const found = searchLevelSeed(enLevel, sampleRate, quiet, `${level.id} [en]`);
+        const wavFilename = `${level.id}.en.wav`;
+        writeFileSync(join(outDir, wavFilename), found.wav);
+        enEntry = {
+          wav: `transmissions/${wavFilename}`,
+          codeHash: hashLevelCode(salt, enLevel.code),
+          seedUsed: found.seed,
+        };
+      }
     }
 
-    const wavFilename = `${level.id}.wav`;
-    writeFileSync(join(outDir, wavFilename), chosenWav);
-
-    manifestLevels.push({
-      id: level.id,
-      title: level.title,
-      hint: level.hint,
-      storyPage: level.storyPage,
-      wav: `transmissions/${wavFilename}`,
-      feature: level.feature,
-      codeHash: hashLevelCode(salt, level.code),
-      seedUsed: chosenSeed,
-    });
+    manifestLevels.push(enEntry === undefined ? frEntry : { ...frEntry, en: enEntry });
   }
 
   const manifest: FantomeManifest = {
@@ -609,7 +701,7 @@ export function generateAllTransmissions(
   };
 
   const manifestJsonText = `${JSON.stringify(manifest, null, 2)}\n`;
-  writeFileSync(join(outDir, 'manifest.json'), manifestJsonText, 'utf8');
+  writeFileSync(manifestPath, manifestJsonText, 'utf8');
 
   const defaultPublicOutDir = join(rootDir, 'public', 'transmissions');
   if (resolve(outDir) === resolve(defaultPublicOutDir)) {
@@ -674,33 +766,62 @@ export function verifyCommittedTransmissions(options?: {
         `[fantome --verify-only] Level mismatch at index ${i}: ${entry.id} != ${src.id}`,
       );
     }
-    const expectedHash = hashLevelCode(manifest.salt, src.code);
-    if (entry.codeHash !== expectedHash) {
-      throw new Error(
-        `[fantome --verify-only] Hash mismatch for ${src.id} in manifest.json`,
-      );
-    }
-    const wavPath = join(outDir, `${src.id}.wav`);
-    if (!existsSync(wavPath)) {
-      throw new Error(`[fantome --verify-only] Missing WAV file ${wavPath}`);
-    }
-    const wavBytes = new Uint8Array(readFileSync(wavPath));
-    const check = verifyLevelWav(src, wavBytes);
-    if (!check.ok) {
-      throw new Error(
-        `[fantome --verify-only] ${src.id} WAV verification failed: ${check.reason ?? 'unknown'}`,
-      );
-    }
-    if (!options?.quiet) {
-      const offText =
-        check.cerFeatureOff !== undefined
-          ? `, feature-OFF CER=${(check.cerFeatureOff * 100).toFixed(0)}%`
-          : '';
-      console.log(
-        `[fantome --verify-only] ${src.id} verified OK (seedUsed=${entry.seedUsed}${offText})`,
-      );
+
+    for (const lang of ['fr', 'en'] as const) {
+      const level = localizeLevel(src, lang);
+      const tag = lang === 'en' ? `${src.id} [en]` : src.id;
+      const recording = lang === 'en' ? entry.en : entry;
+      if (level === null) {
+        if (recording !== undefined) {
+          throw new Error(
+            `[fantome --verify-only] ${tag} has a manifest entry but no English variant in levels.json`,
+          );
+        }
+        continue;
+      }
+      if (recording === undefined) {
+        throw new Error(`[fantome --verify-only] Missing manifest entry for ${tag}`);
+      }
+      const expectedHash = hashLevelCode(manifest.salt, level.code);
+      if (recording.codeHash !== expectedHash) {
+        throw new Error(`[fantome --verify-only] Hash mismatch for ${tag} in manifest.json`);
+      }
+      const wavName = lang === 'en' ? `${src.id}.en.wav` : `${src.id}.wav`;
+      if (recording.wav !== `transmissions/${wavName}`) {
+        throw new Error(
+          `[fantome --verify-only] ${tag}: manifest wav is "${recording.wav}", expected "transmissions/${wavName}"`,
+        );
+      }
+      const wavPath = join(outDir, wavName);
+      if (!existsSync(wavPath)) {
+        throw new Error(`[fantome --verify-only] Missing WAV file ${wavPath}`);
+      }
+      const wavBytes = new Uint8Array(readFileSync(wavPath));
+      const check = verifyLevelWav(level, wavBytes);
+      if (!check.ok) {
+        throw new Error(
+          `[fantome --verify-only] ${tag} WAV verification failed: ${check.reason ?? 'unknown'}`,
+        );
+      }
+      if (!options?.quiet) {
+        const offText =
+          check.cerFeatureOff !== undefined
+            ? `, feature-OFF CER=${(check.cerFeatureOff * 100).toFixed(0)}%`
+            : '';
+        console.log(
+          `[fantome --verify-only] ${tag} verified OK (seedUsed=${recording.seedUsed}${offText})`,
+        );
+      }
     }
   }
+}
+
+function parseLangArg(argv: readonly string[]): GenerateLang {
+  const idx = argv.indexOf('--lang');
+  if (idx === -1) return 'all';
+  const value = argv[idx + 1];
+  if (value === 'fr' || value === 'en' || value === 'all') return value;
+  throw new Error(`[fantome] --lang expects fr, en or all (got "${value ?? ''}")`);
 }
 
 const isDirectCliRun =
@@ -715,7 +836,7 @@ if (isDirectCliRun) {
     if (verifyOnly) {
       verifyCommittedTransmissions();
     } else {
-      generateAllTransmissions();
+      generateAllTransmissions({ lang: parseLangArg(process.argv) });
     }
   } catch (err) {
     console.error(err instanceof Error ? err.message : String(err));
