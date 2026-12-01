@@ -2,8 +2,9 @@
 // Pure state machine; the gallery travels in the service state, so the router needs no change.
 import { GALERIE_VIDE_PAGE } from '../../content/pages/galerie';
 import { ACCENT_BY_CHAR, COLOURS, encodePage, type PageSource } from '../videotex';
+import { localizedId, localizePage, tr } from './localize';
 import type { SharedGallery } from './share-codec';
-import type { InputFieldSpec, Service, ServiceInput, ServiceOutput } from './types';
+import type { InputFieldSpec, Lang, Service, ServiceInput, ServiceOutput } from './types';
 
 export const GALERIE_VIDE_INPUT: InputFieldSpec = { row: 23, col: 14, maxLength: 10 };
 export const GALERIE_MENU_INPUT: InputFieldSpec = { row: 22, col: 20, maxLength: 2 };
@@ -42,15 +43,15 @@ function toOutput(page: PageSource, input?: InputFieldSpec): ServiceOutput {
 }
 
 /** Menu of a gallery: its title, then one numbered line per page. */
-export function buildGalerieMenuPage(g: SharedGallery): PageSource {
-  const title = toVideotexText(g.title || 'Galerie partagée', 30);
+export function buildGalerieMenuPage(g: SharedGallery, lang?: Lang): PageSource {
+  const title = toVideotexText(g.title || tr(lang, 'Galerie partagée', 'Shared gallery'), 30);
   return {
-    id: 'galerie/menu',
+    id: localizedId('galerie/menu', lang),
     status: `3615 GALERIE  ${String(g.pages.length).padStart(2, ' ')} PAGE${g.pages.length > 1 ? 'S' : ' '}`.padEnd(40, ' ').slice(0, 40),
     rows: [
       { row: 1, col: 1, segments: [{ text: ' 3615 GALERIE                           ', fg: COLOURS.BLACK, bg: COLOURS.MAGENTA }] },
       { row: 3, col: 2, segments: [{ text: title, fg: COLOURS.YELLOW }] },
-      { row: 4, col: 2, segments: [{ text: 'reçue dans un lien, sans serveur', fg: COLOURS.CYAN }] },
+      { row: 4, col: 2, segments: [{ text: tr(lang, 'reçue dans un lien, sans serveur', 'received in a link, no server'), fg: COLOURS.CYAN }] },
       ...g.pages.map((p, i) => ({
         row: 7 + i * (g.pages.length <= 6 ? 2 : 1),
         col: 3,
@@ -64,18 +65,18 @@ export function buildGalerieMenuPage(g: SharedGallery): PageSource {
         col: 2,
         segments: [
           { text: ' SUITE ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
-          { text: ' feuilleter ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+          { text: tr(lang, ' feuilleter ', ' browse '), fg: COLOURS.WHITE, bg: COLOURS.BLACK },
           { text: ' RETOUR ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
-          { text: ' précédente', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+          { text: tr(lang, ' précédente', ' previous'), fg: COLOURS.WHITE, bg: COLOURS.BLACK },
         ],
       },
-      { row: 22, col: 2, segments: [{ text: 'Numéro + ENVOI : ..', fg: COLOURS.YELLOW }] },
+      { row: 22, col: 2, segments: [{ text: tr(lang, 'Numéro + ENVOI : ..', 'Number + ENVOI : ..'), fg: COLOURS.YELLOW }] },
     ],
   };
 }
 
-function menuOutput(g: SharedGallery): ServiceOutput {
-  return toOutput(buildGalerieMenuPage(g), GALERIE_MENU_INPUT);
+function menuOutput(g: SharedGallery, lang?: Lang): ServiceOutput {
+  return toOutput(buildGalerieMenuPage(g, lang), GALERIE_MENU_INPUT);
 }
 
 function pageOutput(g: SharedGallery, index: number): ServiceOutput {
@@ -83,22 +84,22 @@ function pageOutput(g: SharedGallery, index: number): ServiceOutput {
 }
 
 /** Opens 3615 GALERIE on a gallery received in a link: its menu. */
-export function openGalerie(gallery: SharedGallery): [GalerieState, ServiceOutput] {
-  return [{ gallery, view: { kind: 'menu' } }, menuOutput(gallery)];
+export function openGalerie(gallery: SharedGallery, lang?: Lang): [GalerieState, ServiceOutput] {
+  return [{ gallery, view: { kind: 'menu' } }, menuOutput(gallery, lang)];
 }
 
 export const galerieService: Service<GalerieState> = {
   id: 'GALERIE',
 
-  init(): [GalerieState, ServiceOutput] {
-    return [{ gallery: null, view: { kind: 'menu' } }, toOutput(GALERIE_VIDE_PAGE, GALERIE_VIDE_INPUT)];
+  init(lang?: Lang): [GalerieState, ServiceOutput] {
+    return [{ gallery: null, view: { kind: 'menu' } }, toOutput(localizePage(GALERIE_VIDE_PAGE, lang), GALERIE_VIDE_INPUT)];
   },
 
   handle(state: GalerieState, input: ServiceInput): [GalerieState, ServiceOutput | null] {
     const g = state.gallery;
     if (!g) return [state, null]; // Envoi + code is handled by the router (cross-service codes)
     const n = g.pages.length;
-    const menu: [GalerieState, ServiceOutput] = [{ gallery: g, view: { kind: 'menu' } }, menuOutput(g)];
+    const menu: [GalerieState, ServiceOutput] = [{ gallery: g, view: { kind: 'menu' } }, menuOutput(g, input.lang)];
     const show = (i: number): [GalerieState, ServiceOutput] => [{ gallery: g, view: { kind: 'page', index: i } }, pageOutput(g, i)];
 
     switch (input.key) {

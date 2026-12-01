@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { DEFAULT_SIM_PARAMS, type SimParams } from '../../workers/protocol';
+import { useTr } from '../i18n';
 
 export interface SimControlsProps {
   sim: SimParams;
@@ -28,6 +29,7 @@ export function SimControls({
   onChangeSim,
   onReplaySeeded,
 }: SimControlsProps): ReactElement {
+  const tr = useTr();
   const isCleanNoise = sim.ebN0Db === null;
   const sliderEbN0 = sim.ebN0Db ?? DEFAULT_NOISE_DB;
 
@@ -49,13 +51,16 @@ export function SimControls({
     <section
       className="nm-sim-panel"
       data-disabled={disabled ? 'true' : 'false'}
-      aria-label="Simulateur de ligne téléphonique"
+      aria-label={tr('Simulateur de ligne téléphonique', 'Phone line simulator')}
     >
       <div className="nm-sim-header">
         <span className="nm-sim-title">
           {disabled
-            ? 'Simulateur suspendu (transmission hantée FANTOME ou DEFI en lecture)'
-            : 'Simulateur de ligne (mode Seul)'}
+            ? tr(
+                'Simulateur suspendu (transmission hantée FANTOME ou DEFI en lecture)',
+                'Simulator paused (haunted FANTOME or DEFI transmission playing)',
+              )
+            : tr('Simulateur de ligne (mode Seul)', 'Line simulator (Solo mode)')}
         </span>
         <div className="nm-sim-actions">
           <button
@@ -64,7 +69,7 @@ export function SimControls({
             disabled={disabled}
             onClick={handleResetClean}
           >
-            Ligne propre
+            {tr('Ligne propre', 'Clean line')}
           </button>
           <button
             type="button"
@@ -72,7 +77,7 @@ export function SimControls({
             disabled={disabled || !canReplay}
             onClick={onReplaySeeded}
           >
-            Rejouer la graine
+            {tr('Rejouer la graine', 'Replay the seed')}
           </button>
         </div>
       </div>
@@ -84,11 +89,11 @@ export function SimControls({
         <div className="nm-sim-row">
           <div className="nm-sim-row-top">
             <label htmlFor="nm-sim-ebn0" className="nm-sim-label">
-              Rapport Eb/N0
+              {tr('Rapport Eb/N0', 'Eb/N0 ratio')}
             </label>
             <div className="nm-sim-readout-group">
               <span className="nm-sim-value">
-                {isCleanNoise ? 'Propre' : `${sim.ebN0Db?.toFixed(1)} dB`}
+                {isCleanNoise ? tr('Propre', 'Clean') : `${sim.ebN0Db?.toFixed(1)} dB`}
               </span>
               <button
                 type="button"
@@ -96,7 +101,7 @@ export function SimControls({
                 aria-pressed={!isCleanNoise}
                 onClick={handleToggleNoiseClean}
               >
-                {isCleanNoise ? 'Activer bruit' : 'Propre'}
+                {isCleanNoise ? tr('Activer bruit', 'Add noise') : tr('Propre', 'Clean')}
               </button>
             </div>
           </div>
@@ -109,7 +114,7 @@ export function SimControls({
             step={0.5}
             value={sliderEbN0}
             aria-valuetext={
-              isCleanNoise ? 'Ligne propre' : `${sliderEbN0.toFixed(1)} dB`
+              isCleanNoise ? tr('Ligne propre', 'Clean line') : `${sliderEbN0.toFixed(1)} dB`
             }
             onChange={(e) =>
               onChangeSim({
@@ -124,7 +129,7 @@ export function SimControls({
         <div className="nm-sim-row">
           <div className="nm-sim-row-top">
             <label htmlFor="nm-sim-offset" className="nm-sim-label">
-              Décalage de fréquence
+              {tr('Décalage de fréquence', 'Frequency offset')}
             </label>
             <div className="nm-sim-readout-group">
               <span className="nm-sim-value">
@@ -162,7 +167,7 @@ export function SimControls({
         <div className="nm-sim-row">
           <div className="nm-sim-row-top">
             <label htmlFor="nm-sim-clock" className="nm-sim-label">
-              Décalage d&apos;horloge
+              {tr("Décalage d'horloge", 'Clock offset')}
             </label>
             <div className="nm-sim-readout-group">
               <span className="nm-sim-value">
@@ -174,7 +179,7 @@ export function SimControls({
                   className="nm-hud-mini-btn"
                   onClick={() => onChangeSim({ ...sim, clockPct: 0 })}
                 >
-                  0 %
+                  {tr('0 %', '0%')}
                 </button>
               )}
             </div>
@@ -198,14 +203,14 @@ export function SimControls({
       </div>
 
       <div className="nm-sim-footer">
-        <div className="nm-sim-toggles" role="group" aria-label="Perturbations additionnelles">
+        <div className="nm-sim-toggles" role="group" aria-label={tr('Perturbations additionnelles', 'Additional disturbances')}>
           <button
             type="button"
             className="nm-btn nm-sim-chip"
             aria-pressed={sim.hum}
             onClick={() => onChangeSim({ ...sim, hum: !sim.hum })}
           >
-            Ronflette 50 Hz
+            {tr('Ronflette 50 Hz', '50 Hz mains hum')}
           </button>
           <button
             type="button"
@@ -213,16 +218,16 @@ export function SimControls({
             aria-pressed={sim.bursts}
             onClick={() => onChangeSim({ ...sim, bursts: !sim.bursts })}
           >
-            Salves parasites
+            {tr('Salves parasites', 'Noise bursts')}
           </button>
         </div>
 
         <label className="nm-sim-seed">
-          <span>Graine :</span>
+          <span>{tr('Graine :', 'Seed:')}</span>
           <input
             type="number"
             className="nm-sim-seed-input"
-            aria-label="Graine aléatoire du simulateur"
+            aria-label={tr('Graine aléatoire du simulateur', 'Simulator random seed')}
             value={sim.seed}
             onChange={(e) => {
               const parsed = Number.parseInt(e.target.value, 10);

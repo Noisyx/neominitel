@@ -12,6 +12,7 @@ import {
   type PaletteMode,
   type Screen,
 } from '../../videotex';
+import { useTr } from '../i18n';
 
 export interface ScreenCanvasProps {
   screen: Screen;
@@ -77,6 +78,7 @@ export function ScreenCanvas({
   crt = true,
   ariaSummary,
 }: ScreenCanvasProps): ReactElement {
+  const tr = useTr();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rgbaRef = useRef<Uint8ClampedArray | null>(null);
   const prevScreenRef = useRef<Screen | null>(null);
@@ -173,7 +175,7 @@ export function ScreenCanvas({
         width={SCREEN_WIDTH_PX}
         height={SCREEN_HEIGHT_PX}
         role="img"
-        aria-label="Écran Vidéotex 40 par 25 caractères"
+        aria-label={tr('Écran Vidéotex 40 par 25 caractères', 'Videotex screen, 40 by 25 characters')}
       />
       {crt && !reducedMotion && <div className="nm-crt-overlay" aria-hidden="true" />}
       <div className="nm-sr-only" aria-live="polite" aria-atomic="true">

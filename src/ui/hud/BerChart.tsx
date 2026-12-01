@@ -4,6 +4,7 @@ import {
   berOrthogonalNoncoherent,
   FORWARD_RHO,
 } from '../../modem';
+import { useTr } from '../i18n';
 
 export interface Curve3Dataset {
   readonly ebN0Db: readonly number[];
@@ -161,9 +162,9 @@ function buildCurvesGeometry(curve3: Curve3Dataset): StaticCurvesGeometry {
   };
 }
 
-function formatSciBer(ber: number): string {
+function formatSciBer(ber: number, en = false): string {
   if (ber <= 0) return '0';
-  if (ber >= 0.01) return `${(ber * 100).toFixed(1)} %`;
+  if (ber >= 0.01) return `${(ber * 100).toFixed(1)}${en ? '' : ' '}%`;
   return ber.toExponential(1);
 }
 
@@ -173,6 +174,7 @@ function formatSciBer(ber: number): string {
  * (Requirements 6.2, 6.3, 8.4).
  */
 export function BerChart({ points, onClearPoints }: BerChartProps): ReactElement {
+  const tr = useTr();
   const [curve3Data, setCurve3Data] = useState<Curve3Dataset>(DEFAULT_CURVE3_DATA);
   const [curve4Data, setCurve4Data] = useState<Curve3Dataset>(DEFAULT_CURVE4_DATA);
 
@@ -215,9 +217,16 @@ export function BerChart({ points, onClearPoints }: BerChartProps): ReactElement
   );
   const curve4Path = useMemo(() => linePath(curve4Data), [curve4Data]);
   const latest = points.length > 0 ? points[points.length - 1] : null;
+  const en = tr(false, true);
   const srSummary = latest
-    ? `Courbes BER V.23 : ${points.length} point(s) mesuré(s). Dernier point à Eb/N0 ${latest.ebN0Db.toFixed(1)} dB : BER ${formatSciBer(latest.ber)} (intervalle Wilson 95 % de ${formatSciBer(latest.lo)} à ${formatSciBer(latest.hi)} sur ${latest.bits} bits).`
-    : 'Courbes BER V.23 : 4 courbes affichées (FSK orthogonal, Marcum Q1 h=2/3, discriminateur Monte Carlo, corrélateurs Monte Carlo). Aucun point PN9 mesuré pour le moment.';
+    ? tr(
+        `Courbes BER V.23 : ${points.length} point(s) mesuré(s). Dernier point à Eb/N0 ${latest.ebN0Db.toFixed(1)} dB : BER ${formatSciBer(latest.ber)} (intervalle Wilson 95 % de ${formatSciBer(latest.lo)} à ${formatSciBer(latest.hi)} sur ${latest.bits} bits).`,
+        `V.23 BER curves: ${points.length} measured point(s). Last point at Eb/N0 ${latest.ebN0Db.toFixed(1)} dB: BER ${formatSciBer(latest.ber, en)} (95% Wilson interval from ${formatSciBer(latest.lo, en)} to ${formatSciBer(latest.hi, en)} over ${latest.bits} bits).`,
+      )
+    : tr(
+        'Courbes BER V.23 : 4 courbes affichées (FSK orthogonal, Marcum Q1 h=2/3, discriminateur Monte Carlo, corrélateurs Monte Carlo). Aucun point PN9 mesuré pour le moment.',
+        'V.23 BER curves: 4 curves shown (orthogonal FSK, Marcum Q1 h=2/3, discriminator Monte Carlo, correlators Monte Carlo). No PN9 point measured yet.',
+      );
 
   const dbTicks = [0, 6, 12, 18];
   const logTicks: readonly { exp: number; label: string }[] = [
@@ -230,16 +239,20 @@ export function BerChart({ points, onClearPoints }: BerChartProps): ReactElement
   ];
 
   return (
-    <div className="nm-hud-card nm-ber-card" role="region" aria-label="Banc d'essai BER et courbes théoriques">
+    <div
+      className="nm-hud-card nm-ber-card"
+      role="region"
+      aria-label={tr("Banc d'essai BER et courbes théoriques", 'BER test bench and theoretical curves')}
+    >
       <div className="nm-hud-card-header">
-        <span className="nm-hud-card-title">Courbes BER · Banc PN9</span>
+        <span className="nm-hud-card-title">{tr('Courbes BER · Banc PN9', 'BER curves · PN9 bench')}</span>
         {points.length > 0 && onClearPoints ? (
           <button
             type="button"
             className="nm-hud-mini-btn"
             onClick={onClearPoints}
           >
-            Effacer ({points.length})
+            {tr('Effacer', 'Clear')} ({points.length})
           </button>
         ) : (
           <span className="nm-hud-card-meta">0 – 18 dB</span>
@@ -402,20 +415,26 @@ export function BerChart({ points, onClearPoints }: BerChartProps): ReactElement
       </svg>
 
       <div className="nm-ber-legend" aria-hidden="true">
-        <span className="nm-legend-c1">1. Orthog.</span>
+        <span className="nm-legend-c1">{tr('1. Orthog.', '1. Orthog.')}</span>
         <span className="nm-legend-c2">2. Marcum h=2/3</span>
-        <span className="nm-legend-c3">3. Discrim. MC</span>
-        <span className="nm-legend-c4">4. Corrél. MC</span>
-        <span className="nm-legend-pt">● Mesure 95%</span>
+        <span className="nm-legend-c3">{tr('3. Discrim. MC', '3. Discrim. MC')}</span>
+        <span className="nm-legend-c4">{tr('4. Corrél. MC', '4. Correl. MC')}</span>
+        <span className="nm-legend-pt">{tr('● Mesure 95%', '● Measured 95%')}</span>
       </div>
 
       {latest ? (
         <p className="nm-vote-note">
-          {`Dernier point (${latest.ebN0Db.toFixed(1)} dB) : BER ${formatSciBer(latest.ber)} [${formatSciBer(latest.lo)} – ${formatSciBer(latest.hi)}] sur ${latest.bits} bits`}
+          {tr(
+            `Dernier point (${latest.ebN0Db.toFixed(1)} dB) : BER ${formatSciBer(latest.ber)} [${formatSciBer(latest.lo)} – ${formatSciBer(latest.hi)}] sur ${latest.bits} bits`,
+            `Last point (${latest.ebN0Db.toFixed(1)} dB): BER ${formatSciBer(latest.ber, en)} [${formatSciBer(latest.lo, en)} – ${formatSciBer(latest.hi, en)}] over ${latest.bits} bits`,
+          )}
         </p>
       ) : (
         <p className="nm-vote-note">
-          Ouvrez 3615 MATHS → BANC pour émettre la séquence PN9 et tracer les points
+          {tr(
+            'Ouvrez 3615 MATHS → BANC pour émettre la séquence PN9 et tracer les points',
+            'Open 3615 MATHS → BANC to send the PN9 sequence and plot the points',
+          )}
         </p>
       )}
 

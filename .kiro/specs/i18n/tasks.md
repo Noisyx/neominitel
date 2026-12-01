@@ -1,0 +1,21 @@
+# Tasks: i18n (French / English)
+
+- [x] 1. Mechanism `[MVP]`
+  - [x] 1.1 `Lang`, `ServiceInput.lang`, `init(lang?)`, `RouterState.lang`, `setRouterLang`, `localizePage` / `tr` / `localizedId` / `basePageId` (`src/services/localize.ts`).
+  - [x] 1.2 UI: `src/ui/i18n.tsx` (`LangProvider`, `useTr`, `trFor`, `initialLang`, `saveLang`), reducer `SET_LANG`, FR / EN switch in the top bar, `<html lang>`.
+  - [x] 1.3 Steering: `tech.md` language rule.
+  - _Requirements: 1.1-1.4, 3.1_
+- [x] 2. English pages `[MVP]`
+  - [x] 2.1 3615 SOMMAIRE (4 pages).
+  - [x] 2.2 3615 MATHS (6 course pages, menu, FSK, bench, vote, guide).
+  - [x] 2.3 3615 FANTOME (welcome, guide, 5 stories, final; built pages; English level titles and hints). Recordings stay French.
+  - [x] 2.4 3615 LIBRE, GALERIE, DEFI (static and built pages, `KEY : ` key line, decoy page).
+  - _Requirements: 2.1-2.6_
+- [x] 3. English interface `[MVP]`
+  - Every text of `src/ui/` as a French / English pair; error messages take a language; mode labels Solo / Listen / Server / File; Minitel key names stay French.
+  - _Requirements: 1.4, 2.5_
+- [x] 4. Property tests I1-I5 `[MVP]`
+  - `tests/properties/i18n.test.ts`.
+  - _Requirements: 3.1-3.3_
+- [ ] 5. Browser QA and merge `[MVP]`
+  - Headless QA in both languages; full suite, build; PR to `main`.

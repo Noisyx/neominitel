@@ -4,8 +4,17 @@ export type { FunctionKey };
 
 export type ServiceId = 'SOMMAIRE' | 'MATHS' | 'FANTOME' | 'LIBRE' | 'GALERIE' | 'DEFI';
 
+/**
+ * Language of the pages and of the interface (i18n spec). French is the original; English is a
+ * translation. A missing language means French.
+ */
+export type Lang = 'fr' | 'en';
+export const LANGS: readonly Lang[] = ['fr', 'en'];
+
 /** Start of the key line of a 3615 DEFI page; the worker finds the secret word right after it. */
 export const DEFI_KEY_PREFIX = 'CLEF : ';
+/** Key line prefixes in every language (the worker looks for any of them). */
+export const DEFI_KEY_PREFIXES: Readonly<Record<Lang, string>> = { fr: DEFI_KEY_PREFIX, en: 'KEY : ' };
 
 /** Ids of the FANTOME hauntings a challenge can use (neominitel-plus). */
 export type HauntingName = 'parasites' | 'desaccord' | 'murmure' | 'retour';
@@ -15,6 +24,8 @@ export interface ServiceInput {
   key: FunctionKey;
   /** Current text of the terminal's local input field. */
   text: string;
+  /** Language of the page to send back (default French). */
+  lang?: Lang;
 }
 
 export interface InputFieldSpec {
@@ -57,6 +68,7 @@ export interface ServiceOutput {
 
 export interface Service<S> {
   id: ServiceId;
-  init(): [S, ServiceOutput];
+  /** First page of the service, in `lang` (default French). */
+  init(lang?: Lang): [S, ServiceOutput];
   handle(s: S, input: ServiceInput): [S, ServiceOutput | null];
 }

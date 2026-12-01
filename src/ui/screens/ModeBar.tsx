@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { useTr } from '../i18n';
 
 export type LineMode = 'Seul' | 'Ecoute' | 'Serveur' | 'Fichier';
 
@@ -31,6 +32,14 @@ export const LINE_MODE_OPTIONS: readonly ModeOption[] = [
   },
 ] as const;
 
+/** English label and description of each mode (the ids and the French options stay as they are). */
+const MODE_EN: Record<LineMode, { label: string; description: string }> = {
+  Seul: { label: 'Solo', description: 'One device, simulated V.23 line' },
+  Ecoute: { label: 'Listen', description: 'Live reception through the microphone' },
+  Serveur: { label: 'Server', description: 'Clean transmission on the speaker' },
+  Fichier: { label: 'File', description: 'Decode an audio recording' },
+};
+
 export interface ModeBarProps {
   mode: LineMode;
   onSelectMode: (mode: LineMode) => void;
@@ -41,8 +50,9 @@ export interface ModeBarProps {
  * without reloading the page (Requirement 2.5).
  */
 export function ModeBar({ mode, onSelectMode }: ModeBarProps): ReactElement {
+  const tr = useTr();
   return (
-    <nav className="nm-modebar" aria-label="Mode de ligne téléphonique">
+    <nav className="nm-modebar" aria-label={tr('Mode de ligne téléphonique', 'Phone line mode')}>
       {LINE_MODE_OPTIONS.map((opt) => {
         const active = opt.id === mode;
         return (
@@ -51,14 +61,14 @@ export function ModeBar({ mode, onSelectMode }: ModeBarProps): ReactElement {
             type="button"
             className="nm-mode-btn"
             aria-pressed={active}
-            title={opt.description}
+            title={tr(opt.description, MODE_EN[opt.id].description)}
             onClick={() => {
               if (opt.id !== mode) {
                 onSelectMode(opt.id);
               }
             }}
           >
-            {opt.label}
+            {tr(opt.label, MODE_EN[opt.id].label)}
           </button>
         );
       })}
