@@ -362,6 +362,40 @@ codes, so each reception shifts the text differently and the cell-by-cell vote f
 L4 therefore needs a change of the vote or of the level's damage, decided with Role A; it is not a
 tuning question.
 
+*(Superseded for L4 by the update below: Role A's PR #25 changed both the damage and the vote.)*
+
+**Update, 28 Nov 2026: margin of the current levels (L1 to L5).** Since the table above, Role A's
+PR #25 replaced the L4 damage with a periodic burst wave (`burstWave`: 8 cycles per pass, duty
+0.33, bursts at 3.5 dB over a clean 18 dB, 7 passes) and added an aligned vote (`voteAligned`,
+videotex V15), and L5 (backward channel) was added. Same script
+(`npx tsx prototypes/fantome-acoustic-margin.ts`), committed WAVs (`--verify-only` passes for the
+5 levels), solved seeds out of 3:
+
+| Level | 40 dB | 30 dB | 25 dB | 20 dB | 15 dB | clock +1000 / −1000 ppm | echo −10 dB @7 ms, −16 dB @19 ms | echo −6 dB @5 ms | Feature off, code-row CER |
+|---|---|---|---|---|---|---|---|---|---|
+| L1 clean | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3, 3/3 | 3/3 | 3/3 | – |
+| L2 noise 13.5 dB | 3/3 | 3/3 | 3/3 | 3/3 | 2/3 | 3/3, 3/3 | **0/3** | 0/3 | – |
+| L3 offset +380 Hz | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3, 3/3 | 3/3 | 0/3 | 100 % |
+| L4 burst wave, 7 passes | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3, 3/3 | 3/3 | 0/3 | 78 % |
+| L5 backward channel | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3, 3/3 | 3/3 | 3/3 | 100 % |
+
+Reading:
+- **L4 now works**, and with a wide margin: solved down to 15 dB of extra noise, with both clock
+  offsets and with the moderate echo, while the feature off keeps 78 % code-row CER. The statement
+  above that L4 does not work is out of date.
+- **L5** is the most robust level (it passes every condition, the strong echo included).
+- **L2 is now the fragile level under echo**: with the moderate room echo (−10 dB at 7 ms), the code
+  row itself breaks (67 to 70 % CER on the failing seeds), where the table of the "Applied" step
+  above gave 2/3. The noise and clock margins are better than then (3/3 down to 20 dB). Not
+  investigated: the cause may be the vote or the decoder changes since that measurement.
+- The strong early reflection (−6 dB at 5 ms) breaks L2, L3 and L4; it stands for a phone almost
+  touching a hard surface. In the two-device test, keep the phone in the air, 20 to 30 cm away.
+
+What it means for task 5: the two-device test should check L2 first (echo), with the protocol
+above. If L2 fails in a real room, a first lever is its Eb/N0 (13.5 → 14.5 dB, which the sweep
+above found to still show 4 to 5 hatched cells), to be measured with this script before changing
+`levels.json`.
+
 ## Sound postcard through a voice codec (neominitel-plus task 2)
 
 Question: a postcard (16 kHz WAV, connection sequence + page) is sent in a chat app. Does the page survive the app's lossy compression?
