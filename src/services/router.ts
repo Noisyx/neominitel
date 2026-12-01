@@ -16,6 +16,7 @@ import { mathsService } from './maths';
 import { sommaireService } from './sommaire';
 import type {
   InputFieldSpec,
+  Lang,
   Service,
   ServiceId,
   ServiceOutput,
@@ -64,6 +65,18 @@ export interface RouterState {
   readonly serviceState: unknown;
   readonly lastOutput: ServiceOutput;
   readonly inputBuffer: string;
+  /** Language of the next pages (i18n spec; default French). */
+  readonly lang?: Lang;
+}
+
+/** `next` with the language of `prev` (French routers keep no `lang` field, as before i18n). */
+function keepLang(prev: RouterState, next: RouterState): RouterState {
+  return prev.lang ? { ...next, lang: prev.lang } : next;
+}
+
+/** The same router in another language: the next page is sent in `lang` (Répétition resends the last one). */
+export function setRouterLang(state: RouterState, lang: Lang): RouterState {
+  return state.lang === lang ? state : { ...state, lang };
 }
 
 export type RouterEffect =
@@ -101,8 +114,8 @@ function cloneOutput(out: ServiceOutput): ServiceOutput {
 /**
  * Starts a new online Télétel session on `3615 SOMMAIRE`.
  */
-export function connectRouter(): { state: RouterState; effect: RouterEffect } {
-  const [serviceState, rawOut] = sommaireService.init();
+export function connectRouter(lang?: Lang): { state: RouterState; effect: RouterEffect } {
+  const [serviceState, rawOut] = sommaireService.init(lang);
   const output = cloneOutput(rawOut);
   return {
     state: {
@@ -110,6 +123,7 @@ export function connectRouter(): { state: RouterState; effect: RouterEffect } {
       serviceState,
       lastOutput: output,
       inputBuffer: '',
+      ...(lang ? { lang } : {}),
     },
     effect: {
       kind: 'transmit',
@@ -258,15 +272,15 @@ export function stepRouterKey(
     const targetId = resolveServiceCode(state.inputBuffer);
     if (targetId !== null) {
       const targetService = getServiceById(targetId);
-      const [nextServiceState, rawOut] = targetService.init();
+      const [nextServiceState, rawOut] = targetService.init(state.lang);
       const output = cloneOutput(rawOut);
       return {
-        state: {
+        state: keepLang(state, {
           activeServiceId: targetId,
           serviceState: nextServiceState,
           lastOutput: output,
           inputBuffer: '',
-        },
+        }),
         effect: {
           kind: 'transmit',
           output: cloneOutput(output),
@@ -283,6 +297,7 @@ export function stepRouterKey(
     kind: 'key',
     key,
     text: state.inputBuffer,
+    ...(state.lang ? { lang: state.lang } : {}),
   });
 
   if (maybeOut === null) {
@@ -291,15 +306,15 @@ export function stepRouterKey(
       const crossTargetId = resolveServiceCode(state.inputBuffer);
       if (crossTargetId !== null) {
         const targetService = getServiceById(crossTargetId);
-        const [targetState, rawOut] = targetService.init();
+        const [targetState, rawOut] = targetService.init(state.lang);
         const output = cloneOutput(rawOut);
         return {
-          state: {
+          state: keepLang(state, {
             activeServiceId: crossTargetId,
             serviceState: targetState,
             lastOutput: output,
             inputBuffer: '',
-          },
+          }),
           effect: {
             kind: 'transmit',
             output: cloneOutput(output),
@@ -312,15 +327,15 @@ export function stepRouterKey(
 
     // Pressing Retour on a service's root page returns to the 3615 SOMMAIRE directory
     if (key === 'Retour' && state.activeServiceId !== 'SOMMAIRE') {
-      const [sommaireState, rawOut] = sommaireService.init();
+      const [sommaireState, rawOut] = sommaireService.init(state.lang);
       const output = cloneOutput(rawOut);
       return {
-        state: {
+        state: keepLang(state, {
           activeServiceId: 'SOMMAIRE',
           serviceState: sommaireState,
           lastOutput: output,
           inputBuffer: '',
-        },
+        }),
         effect: {
           kind: 'transmit',
           output: cloneOutput(output),
@@ -341,12 +356,12 @@ export function stepRouterKey(
 
   const output = cloneOutput(maybeOut);
   return {
-    state: {
+    state: keepLang(state, {
       activeServiceId: state.activeServiceId,
       serviceState: nextServiceState,
       lastOutput: output,
       inputBuffer: '',
-    },
+    }),
     effect: {
       kind: 'transmit',
       output: cloneOutput(output),

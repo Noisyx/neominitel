@@ -7,6 +7,7 @@ import {
   WATERFALL_MAX_HZ,
   type HudSignalBuffer,
 } from './hudStore';
+import { useTr } from '../i18n';
 
 export interface WaterfallProps {
   bufferRef: MutableRefObject<HudSignalBuffer>;
@@ -21,9 +22,18 @@ const CANVAS_H = WATERFALL_HISTORY_ROWS;
  */
 export function Waterfall({ bufferRef }: WaterfallProps): ReactElement {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [srSummary, setSrSummary] = useState<string>(
-    `Spectre 0 à 3 kHz : repères mark ${CHANNELS.forward.markHz} Hz et space ${CHANNELS.forward.spaceHz} Hz.`,
-  );
+  const tr = useTr();
+  // Peak of the spectrum, refreshed twice a second; the text is built at render time so it follows the language.
+  const [peak, setPeak] = useState<{ hz: number; db: number; markHz: number; spaceHz: number } | null>(null);
+  const srSummary = peak
+    ? tr(
+        `Spectre 0 à 3 kHz : pic à ${peak.hz} Hz (${peak.db.toFixed(0)} dBFS), mark ${peak.markHz} Hz, space ${peak.spaceHz} Hz.`,
+        `0 to 3 kHz spectrum: peak at ${peak.hz} Hz (${peak.db.toFixed(0)} dBFS), mark ${peak.markHz} Hz, space ${peak.spaceHz} Hz.`,
+      )
+    : tr(
+        `Spectre 0 à 3 kHz : repères mark ${CHANNELS.forward.markHz} Hz et space ${CHANNELS.forward.spaceHz} Hz.`,
+        `0 to 3 kHz spectrum: mark ${CHANNELS.forward.markHz} Hz and space ${CHANNELS.forward.spaceHz} Hz markers.`,
+      );
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -95,9 +105,12 @@ export function Waterfall({ bufferRef }: WaterfallProps): ReactElement {
 
         if (nowMs - lastSrUpdateMs > 500) {
           lastSrUpdateMs = nowMs;
-          setSrSummary(
-            `Spectre 0 à 3 kHz : pic à ${buf.peakWaterfallHz} Hz (${buf.peakWaterfallDb.toFixed(0)} dBFS), mark ${buf.markHz} Hz, space ${buf.spaceHz} Hz.`,
-          );
+          setPeak({
+            hz: buf.peakWaterfallHz,
+            db: buf.peakWaterfallDb,
+            markHz: buf.markHz,
+            spaceHz: buf.spaceHz,
+          });
         }
       }
       rafId = window.requestAnimationFrame(draw);
@@ -113,7 +126,7 @@ export function Waterfall({ bufferRef }: WaterfallProps): ReactElement {
   return (
     <div className="nm-hud-card">
       <div className="nm-hud-card-header">
-        <span className="nm-hud-card-title">Spectrogramme (0 – 3 kHz)</span>
+        <span className="nm-hud-card-title">{tr('Spectrogramme (0 – 3 kHz)', 'Spectrogram (0 – 3 kHz)')}</span>
         <span className="nm-hud-card-meta">
           {`1 : ${CHANNELS.forward.markHz} Hz · 0 : ${CHANNELS.forward.spaceHz} Hz`}
         </span>

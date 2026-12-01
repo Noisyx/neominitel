@@ -1,6 +1,7 @@
 import { MATHS_COURS_PAGES } from '../../content/pages/maths';
 import { COLOURS, encodePage, type PageSource } from '../videotex';
-import type { InputFieldSpec, Service, ServiceInput, ServiceOutput } from './types';
+import { basePageId, localizePage } from './localize';
+import type { InputFieldSpec, Lang, Service, ServiceInput, ServiceOutput } from './types';
 
 /** Number of 7-bit PN9 frames streamed after the Banc d'essai page (~60 s at 120 car/s). */
 export const MATHS_BENCH_PN9_FRAMES = 7200;
@@ -441,20 +442,21 @@ export const MATHS_COURS_CHOICE = 4;
 
 const HOME: MathsState = { index: 0, inGuide: false };
 
-function coursOutput(i: number): [MathsState, ServiceOutput] {
-  return [{ index: 0, inGuide: false, cours: i }, toOutput(MATHS_COURS_PAGES[i])];
+function coursOutput(i: number, lang?: Lang): [MathsState, ServiceOutput] {
+  return [{ index: 0, inGuide: false, cours: i }, toOutput(MATHS_COURS_PAGES[i], lang)];
 }
 
-function toOutput(page: PageSource): ServiceOutput {
+function toOutput(source: PageSource, lang?: Lang): ServiceOutput {
+  const page = localizePage(source, lang);
   const res = encodePage(page);
   const base: ServiceOutput = {
     pageId: page.id,
     bytes: res.ok ? res.value.bytes : new Uint8Array([0x0c]),
   };
-  if (page.id === 'maths/accueil') {
+  if (basePageId(page.id) === 'maths/accueil') {
     return { ...base, input: MATHS_MENU_INPUT };
   }
-  if (page.id === 'maths/banc') {
+  if (basePageId(page.id) === 'maths/banc') {
     return { ...base, testPattern: { frames: MATHS_BENCH_PN9_FRAMES } };
   }
   return base;
@@ -463,53 +465,54 @@ function toOutput(page: PageSource): ServiceOutput {
 function resolveMenuChoice(raw: string): number | null {
   const cleaned = raw.trim().toUpperCase();
   if (cleaned === '1' || cleaned === 'FSK') return 1;
-  if (cleaned === '2' || cleaned === 'BANC' || cleaned === 'BER') return 2;
+  if (cleaned === '2' || cleaned === 'BANC' || cleaned === 'BENCH' || cleaned === 'BER') return 2;
   if (cleaned === '3' || cleaned === 'VOTE') return 3;
-  if (cleaned === '4' || cleaned === 'COURS') return MATHS_COURS_CHOICE;
+  if (cleaned === '4' || cleaned === 'COURS' || cleaned === 'COURSE') return MATHS_COURS_CHOICE;
   return null;
 }
 
 export const mathsService: Service<MathsState> = {
   id: 'MATHS',
 
-  init(): [MathsState, ServiceOutput] {
-    return [{ index: 0, inGuide: false }, toOutput(MATHS_PROVISIONAL_PAGES[0])];
+  init(lang?: Lang): [MathsState, ServiceOutput] {
+    return [{ index: 0, inGuide: false }, toOutput(MATHS_PROVISIONAL_PAGES[0], lang)];
   },
 
   handle(state: MathsState, input: ServiceInput): [MathsState, ServiceOutput | null] {
+    const lang = input.lang;
     // Course pages (menu choice 4): SUITE / RETOUR walk the six pages, then back to the menu.
     if (state.cours !== undefined) {
       const c = state.cours;
       switch (input.key) {
         case 'Sommaire':
-          return [HOME, toOutput(MATHS_PROVISIONAL_PAGES[0])];
+          return [HOME, toOutput(MATHS_PROVISIONAL_PAGES[0], lang)];
         case 'Guide':
-          return [{ ...state, inGuide: true }, toOutput(MATHS_GUIDE_PAGE)];
+          return [{ ...state, inGuide: true }, toOutput(MATHS_GUIDE_PAGE, lang)];
         case 'Suite':
-          if (state.inGuide) return coursOutput(c);
-          return c + 1 < MATHS_COURS_PAGES.length ? coursOutput(c + 1) : [HOME, toOutput(MATHS_PROVISIONAL_PAGES[0])];
+          if (state.inGuide) return coursOutput(c, lang);
+          return c + 1 < MATHS_COURS_PAGES.length ? coursOutput(c + 1, lang) : [HOME, toOutput(MATHS_PROVISIONAL_PAGES[0], lang)];
         case 'Retour':
-          if (state.inGuide) return coursOutput(c);
-          return c > 0 ? coursOutput(c - 1) : [HOME, toOutput(MATHS_PROVISIONAL_PAGES[0])];
+          if (state.inGuide) return coursOutput(c, lang);
+          return c > 0 ? coursOutput(c - 1, lang) : [HOME, toOutput(MATHS_PROVISIONAL_PAGES[0], lang)];
         default:
           return [state, null];
       }
     }
     switch (input.key) {
       case 'Sommaire':
-        return [{ index: 0, inGuide: false }, toOutput(MATHS_PROVISIONAL_PAGES[0])];
+        return [{ index: 0, inGuide: false }, toOutput(MATHS_PROVISIONAL_PAGES[0], lang)];
 
       case 'Guide':
-        return [{ index: state.index, inGuide: true }, toOutput(MATHS_GUIDE_PAGE)];
+        return [{ index: state.index, inGuide: true }, toOutput(MATHS_GUIDE_PAGE, lang)];
 
       case 'Envoi': {
         if (!state.inGuide && state.index === 0) {
           const targetIdx = resolveMenuChoice(input.text);
-          if (targetIdx === MATHS_COURS_CHOICE) return coursOutput(0);
+          if (targetIdx === MATHS_COURS_CHOICE) return coursOutput(0, lang);
           if (targetIdx !== null) {
             return [
               { index: targetIdx, inGuide: false },
-              toOutput(MATHS_PROVISIONAL_PAGES[targetIdx]),
+              toOutput(MATHS_PROVISIONAL_PAGES[targetIdx], lang),
             ];
           }
         }
@@ -522,7 +525,7 @@ export const mathsService: Service<MathsState> = {
           : (state.index + 1) % MATHS_PROVISIONAL_PAGES.length;
         return [
           { index: nextIndex, inGuide: false },
-          toOutput(MATHS_PROVISIONAL_PAGES[nextIndex]),
+          toOutput(MATHS_PROVISIONAL_PAGES[nextIndex], lang),
         ];
       }
 
@@ -530,14 +533,14 @@ export const mathsService: Service<MathsState> = {
         if (state.inGuide) {
           return [
             { index: state.index, inGuide: false },
-            toOutput(MATHS_PROVISIONAL_PAGES[state.index]),
+            toOutput(MATHS_PROVISIONAL_PAGES[state.index], lang),
           ];
         }
         if (state.index > 0) {
           const prevIndex = state.index - 1;
           return [
             { index: prevIndex, inGuide: false },
-            toOutput(MATHS_PROVISIONAL_PAGES[prevIndex]),
+            toOutput(MATHS_PROVISIONAL_PAGES[prevIndex], lang),
           ];
         }
         return [state, null];

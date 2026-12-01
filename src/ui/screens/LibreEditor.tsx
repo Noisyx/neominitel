@@ -16,10 +16,14 @@ import { CHANNELS, FRAME } from '../../modem';
 import { COLOUR_PALETTE_RGB, imageToMosaic } from '../../videotex';
 import { encodeShareLink, type SharedChallenge } from '../../services/share-codec';
 import type { GalleryStorage } from '../gallery-store';
+import { useTr } from '../i18n';
 import { ChallengePanel, defaultShareBase, GalleryPanel, LinkResult } from './SharePanels';
 
 /** French colour names, indexed by Videotex colour code. */
 export const LIBRE_COLOUR_NAMES = ['Noir', 'Rouge', 'Vert', 'Jaune', 'Bleu', 'Magenta', 'Cyan', 'Blanc'] as const;
+
+/** English colour names, same order as `LIBRE_COLOUR_NAMES`. */
+const LIBRE_COLOUR_NAMES_EN = ['Black', 'Red', 'Green', 'Yellow', 'Blue', 'Magenta', 'Cyan', 'White'] as const;
 
 const BLOCK_PX = 4; // canvas pixels per block: 320 x 288
 const CANVAS_W = LIBRE_GRID_COLS * 2 * BLOCK_PX;
@@ -79,10 +83,14 @@ function drawDraft(ctx: CanvasRenderingContext2D, d: LibreDraft): void {
  * ways out: by sound, as a WAV file, or as a link holding the bytes in the URL fragment.
  */
 export function LibreEditor({ onSend, onExportWav, shareBaseUrl, onTryChallenge, galleryStorage }: LibreEditorProps): ReactElement {
+  const tr = useTr();
+  const colourName = (i: number): string => tr(LIBRE_COLOUR_NAMES[i], LIBRE_COLOUR_NAMES_EN[i]);
   const [draft, setDraft] = useState<LibreDraft>(() =>
-    setTextLines(createBlankDraft(), [{ row: 1, text: ' MA PAGE 3615 LIBRE', fg: 6 }]),
+    setTextLines(createBlankDraft(), [{ row: 1, text: tr(' MA PAGE 3615 LIBRE', ' MY 3615 LIBRE PAGE'), fg: 6 }]),
   );
-  const [lines, setLines] = useState<LibreTextLine[]>([{ row: 1, text: ' MA PAGE 3615 LIBRE', fg: 6 }]);
+  const [lines, setLines] = useState<LibreTextLine[]>([
+    { row: 1, text: tr(' MA PAGE 3615 LIBRE', ' MY 3615 LIBRE PAGE'), fg: 6 },
+  ]);
   const [pen, setPen] = useState(7);
   const [tool, setTool] = useState<Tool>('pen');
   const [diffusion, setDiffusion] = useState(true);
@@ -146,9 +154,14 @@ export function LibreEditor({ onSend, onExportWav, shareBaseUrl, onTryChallenge,
       const res = imageToMosaic({ width: w, height: h, data: data.data, channels: 4 }, LIBRE_GRID_COLS, LIBRE_GRID_ROWS, { diffusion });
       if (!res.ok) throw new Error(res.error.reason);
       setDraft((d) => applyImageCells(d, res.value.cells));
-      setNotice('Image convertie en mosaïque : 2 couleurs par case, meilleur choix sur 36.');
+      setNotice(
+        tr(
+          'Image convertie en mosaïque : 2 couleurs par case, meilleur choix sur 36.',
+          'Image converted to mosaic: 2 colours per cell, best choice out of 36.',
+        ),
+      );
     } catch {
-      setNotice('Impossible de lire cette image.');
+      setNotice(tr('Impossible de lire cette image.', 'Cannot read this image.'));
     }
   }
 
@@ -159,20 +172,30 @@ export function LibreEditor({ onSend, onExportWav, shareBaseUrl, onTryChallenge,
     setShareUrl(url);
     try {
       await navigator.clipboard.writeText(url);
-      setNotice('Lien copié : la page voyage dans l’adresse, sans serveur.');
+      setNotice(
+        tr(
+          'Lien copié : la page voyage dans l’adresse, sans serveur.',
+          'Link copied: the page travels in the address, with no server.',
+        ),
+      );
     } catch {
-      setNotice('Copiez le lien ci-dessous.');
+      setNotice(tr('Copiez le lien ci-dessous.', 'Copy the link below.'));
     }
   }
 
   const seconds = bytes ? bytes.length / CHARS_PER_SECOND : 0;
 
   return (
-    <section className="nm-libre" aria-label="Atelier 3615 LIBRE">
+    <section className="nm-libre" aria-label={tr('Atelier 3615 LIBRE', '3615 LIBRE workshop')}>
       <div className="nm-libre-head">
-        <h2 className="nm-hud-title">3615 LIBRE · Atelier de page</h2>
+        <h2 className="nm-hud-title">{tr('3615 LIBRE · Atelier de page', '3615 LIBRE · Page workshop')}</h2>
         <span className="nm-hud-card-meta">
-          {bytes ? `${bytes.length} octets · ${seconds.toFixed(1)} s à ${CHANNELS.forward.baud} bauds` : 'Page invalide'}
+          {bytes
+            ? tr(
+                `${bytes.length} octets · ${seconds.toFixed(1)} s à ${CHANNELS.forward.baud} bauds`,
+                `${bytes.length} bytes · ${seconds.toFixed(1)} s at ${CHANNELS.forward.baud} baud`,
+              )
+            : tr('Page invalide', 'Invalid page')}
         </span>
       </div>
 
@@ -183,7 +206,10 @@ export function LibreEditor({ onSend, onExportWav, shareBaseUrl, onTryChallenge,
           width={CANVAS_W}
           height={CANVAS_H}
           role="img"
-          aria-label="Grille mosaïque 80 × 72 blocs : cliquez ou glissez pour dessiner"
+          aria-label={tr(
+            'Grille mosaïque 80 × 72 blocs : cliquez ou glissez pour dessiner',
+            'Mosaic grid, 80 × 72 blocks: click or drag to draw',
+          )}
           onPointerDown={(e) => {
             drawingRef.current = true;
             e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -201,47 +227,53 @@ export function LibreEditor({ onSend, onExportWav, shareBaseUrl, onTryChallenge,
         />
 
         <div className="nm-libre-tools">
-          <div role="group" aria-label="Outil de dessin" className="nm-libre-row">
+          <div role="group" aria-label={tr('Outil de dessin', 'Drawing tool')} className="nm-libre-row">
             <button type="button" className="nm-btn" aria-pressed={tool === 'pen'} onClick={() => setTool('pen')}>
-              Crayon
+              {tr('Crayon', 'Pen')}
             </button>
             <button type="button" className="nm-btn" aria-pressed={tool === 'eraser'} onClick={() => setTool('eraser')}>
-              Gomme
+              {tr('Gomme', 'Eraser')}
             </button>
             <label>
-              Couleur{' '}
+              {tr('Couleur', 'Colour')}{' '}
               <select value={pen} onChange={(e) => setPen(Number(e.target.value))}>
                 {LIBRE_COLOUR_NAMES.map((n, i) => (
                   <option key={n} value={i}>
-                    {n}
+                    {colourName(i)}
                   </option>
                 ))}
               </select>
             </label>
             <button type="button" className="nm-btn" onClick={() => setDraft((d) => setBackground(d, pen))}>
-              Fond de cette couleur
+              {tr('Fond de cette couleur', 'Fill with this colour')}
             </button>
             <button type="button" className="nm-btn" onClick={() => setDraft((d) => setTextLines(createBlankDraft(), d.lines))}>
-              Effacer le dessin
+              {tr('Effacer le dessin', 'Clear the drawing')}
             </button>
           </div>
 
           <div className="nm-libre-row">
             <label className="nm-btn">
-              Importer une image
+              {tr('Importer une image', 'Import an image')}
               <input type="file" accept="image/*" className="nm-sr-only" onChange={(e) => void importImage(e)} />
             </label>
             <label>
-              <input type="checkbox" checked={diffusion} onChange={(e) => setDiffusion(e.target.checked)} /> Diffusion d’erreur
+              <input type="checkbox" checked={diffusion} onChange={(e) => setDiffusion(e.target.checked)} />{' '}
+              {tr('Diffusion d’erreur', 'Error diffusion')}
             </label>
           </div>
 
           <fieldset className="nm-libre-lines">
-            <legend>Lignes de texte (elles remplacent le dessin sur leur rangée)</legend>
+            <legend>
+              {tr(
+                'Lignes de texte (elles remplacent le dessin sur leur rangée)',
+                'Text lines (they replace the drawing on their row)',
+              )}
+            </legend>
             {lines.map((l, i) => (
               <div key={i} className="nm-libre-row">
                 <label>
-                  Rangée{' '}
+                  {tr('Rangée', 'Row')}{' '}
                   <input
                     type="number"
                     min={1}
@@ -254,40 +286,44 @@ export function LibreEditor({ onSend, onExportWav, shareBaseUrl, onTryChallenge,
                   type="text"
                   maxLength={LIBRE_GRID_COLS}
                   value={l.text}
-                  aria-label={`Texte de la ligne ${i + 1}`}
+                  aria-label={tr(`Texte de la ligne ${i + 1}`, `Text of line ${i + 1}`)}
                   onChange={(e) => updateLine(i, { text: e.target.value })}
                 />
-                <select value={l.fg} aria-label={`Couleur de la ligne ${i + 1}`} onChange={(e) => updateLine(i, { fg: Number(e.target.value) })}>
+                <select
+                  value={l.fg}
+                  aria-label={tr(`Couleur de la ligne ${i + 1}`, `Colour of line ${i + 1}`)}
+                  onChange={(e) => updateLine(i, { fg: Number(e.target.value) })}
+                >
                   {LIBRE_COLOUR_NAMES.map((n, k) => (
                     <option key={n} value={k}>
-                      {n}
+                      {colourName(k)}
                     </option>
                   ))}
                 </select>
                 <button type="button" className="nm-btn" onClick={() => removeLine(i)}>
-                  Retirer
+                  {tr('Retirer', 'Remove')}
                 </button>
               </div>
             ))}
             {lines.length < LIBRE_MAX_TEXT_LINES && (
               <button type="button" className="nm-btn" onClick={addLine}>
-                Ajouter une ligne
+                {tr('Ajouter une ligne', 'Add a line')}
               </button>
             )}
           </fieldset>
 
-          <div className="nm-libre-row" role="group" aria-label="Envoyer la page">
+          <div className="nm-libre-row" role="group" aria-label={tr('Envoyer la page', 'Send the page')}>
             <button type="button" className="nm-btn" disabled={!bytes} onClick={() => bytes && onSend(bytes)}>
-              Envoyer par le son
+              {tr('Envoyer par le son', 'Send by sound')}
             </button>
             <button type="button" className="nm-btn" disabled={!bytes} onClick={() => bytes && onExportWav(bytes)}>
-              Exporter en WAV
+              {tr('Exporter en WAV', 'Export as WAV')}
             </button>
             <button type="button" className="nm-btn" disabled={!bytes} onClick={() => void share()}>
-              Copier le lien de partage
+              {tr('Copier le lien de partage', 'Copy the share link')}
             </button>
           </div>
-          {shareUrl && <LinkResult url={shareUrl} label="Lien de partage" />}
+          {shareUrl && <LinkResult url={shareUrl} label={tr('Lien de partage', 'Share link')} />}
           {notice && (
             <p className="nm-vote-note" role="status">
               {notice}

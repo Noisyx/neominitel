@@ -17,7 +17,8 @@ import {
   type ManifestLevel,
 } from '../fantome';
 import { COLOURS, encodePage, type PageSource } from '../videotex';
-import type { InputFieldSpec, Service, ServiceInput, ServiceOutput } from './types';
+import { localizedId, localizePage, tr } from './localize';
+import type { InputFieldSpec, Lang, Service, ServiceInput, ServiceOutput } from './types';
 
 export const FANTOME_MENU_INPUT: InputFieldSpec = {
   row: 21,
@@ -85,19 +86,74 @@ function wrapTextWords(text: string, maxCols: number): string[] {
   return lines;
 }
 
-function downloadMeta(level: ManifestLevel): NonNullable<ServiceOutput['downloadWav']> {
+/**
+ * English titles and hints of the levels, keyed by level id (the manifest ones are French).
+ * The secret codes never appear here.
+ */
+const LEVEL_TEXT_EN: Readonly<Record<string, { readonly title: string; readonly hint: string }>> = {
+  L1: {
+    title: 'First contact',
+    hint:
+      'No radio anomaly on this first watch: let the page display fully and read the key on the cyan banner. ' +
+      '(French recording: type the code without accents.)',
+  },
+  L2: {
+    title: 'Interference',
+    hint:
+      'The 7E1 parity bit flags bytes damaged by hatched blocks without shifting the rest of the page: ' +
+      'just read the green banner left intact.',
+  },
+  L3: {
+    title: 'The mistuned radio',
+    hint:
+      'The transmitter drifts by +380 Hz: turn on "Auto tuning" under the Minitel screen (or in ' +
+      '"Under the hood"), then listen again to recenter the threshold.',
+  },
+  L4: {
+    title: 'The whisper',
+    hint:
+      'A single listen is drowned in hiss, but the tape repeats the page 7 times: keep "Vote" on ' +
+      'under the screen until all 7 passes are over.',
+  },
+  L5: {
+    title: 'The return voice',
+    hint:
+      'The high page is a decoy: the real message runs at 75 baud in the low band. ' +
+      'Turn on "Listen to return channel" under the screen, then listen again.',
+  },
+};
+
+function levelTitle(level: ManifestLevel, lang: Lang | undefined): string {
+  return lang === 'en' ? (LEVEL_TEXT_EN[level.id]?.title ?? level.title) : level.title;
+}
+
+function levelHint(level: ManifestLevel, lang: Lang | undefined): string {
+  return lang === 'en' ? (LEVEL_TEXT_EN[level.id]?.hint ?? level.hint) : level.hint;
+}
+
+/** Status line of exactly 40 characters (English pages only). */
+function statusEn(left: string, right: string): string {
+  return left + ' '.repeat(Math.max(1, 40 - left.length - right.length)) + right;
+}
+
+function downloadMeta(
+  level: ManifestLevel,
+  lang?: Lang,
+): NonNullable<ServiceOutput['downloadWav']> {
   const cleanRel = level.wav.replace(/^\/+/, '');
   return {
     url: `/${cleanRel}`,
     filename: `neominitel-${level.id.toLowerCase()}.wav`,
-    label: `${level.id} · ${level.title}`,
+    label: `${level.id} · ${levelTitle(level, lang)}`,
   };
 }
 
 function encodePageToOutput(
-  page: PageSource,
+  source: PageSource,
+  lang?: Lang,
   extras?: Partial<Omit<ServiceOutput, 'pageId' | 'bytes'>>,
 ): ServiceOutput {
+  const page = localizePage(source, lang);
   const res = encodePage(page);
   return {
     pageId: page.id,
@@ -106,17 +162,17 @@ function encodePageToOutput(
   };
 }
 
-function buildLockedPage(attemptedLevel: number, maxAllowed: number): PageSource {
+function buildLockedPage(attemptedLevel: number, maxAllowed: number, lang?: Lang): PageSource {
   return {
-    id: `fantome/locked-${attemptedLevel}`,
-    status: '3615 FANTOME          RELAIS SCELLE',
+    id: localizedId(`fantome/locked-${attemptedLevel}`, lang),
+    status: tr(lang, '3615 FANTOME          RELAIS SCELLE', statusEn('3615 FANTOME', 'SEALED RELAY')),
     rows: [
       {
         row: 1,
         col: 1,
         segments: [
           {
-            text: ' ACCES REFUSE - RELAIS ENCORE VERROUILLE',
+            text: tr(lang, ' ACCES REFUSE - RELAIS ENCORE VERROUILLE', ' ACCESS DENIED - RELAY STILL LOCKED'),
             fg: COLOURS.WHITE,
             bg: COLOURS.RED,
           },
@@ -127,7 +183,11 @@ function buildLockedPage(attemptedLevel: number, maxAllowed: number): PageSource
         col: 2,
         segments: [
           {
-            text: `La transmission ${attemptedLevel} reste scellée.`,
+            text: tr(
+              lang,
+              `La transmission ${attemptedLevel} reste scellée.`,
+              `Transmission ${attemptedLevel} is still sealed.`,
+            ),
             fg: COLOURS.YELLOW,
           },
         ],
@@ -137,7 +197,11 @@ function buildLockedPage(attemptedLevel: number, maxAllowed: number): PageSource
         col: 2,
         segments: [
           {
-            text: `Résolvez d abord le niveau ${maxAllowed}`,
+            text: tr(
+              lang,
+              `Résolvez d abord le niveau ${maxAllowed}`,
+              `Solve level ${maxAllowed} first`,
+            ),
             fg: COLOURS.WHITE,
           },
         ],
@@ -147,7 +211,7 @@ function buildLockedPage(attemptedLevel: number, maxAllowed: number): PageSource
         col: 2,
         segments: [
           {
-            text: 'pour ouvrir la suite des archives.',
+            text: tr(lang, 'pour ouvrir la suite des archives.', 'to open the rest of the archives.'),
             fg: COLOURS.WHITE,
           },
         ],
@@ -157,7 +221,11 @@ function buildLockedPage(attemptedLevel: number, maxAllowed: number): PageSource
         col: 2,
         segments: [
           { text: ' SUITE ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
-          { text: ` ouvrir niveau ${maxAllowed} `, fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+          {
+            text: tr(lang, ` ouvrir niveau ${maxAllowed} `, ` open level ${maxAllowed} `),
+            fg: COLOURS.WHITE,
+            bg: COLOURS.BLACK,
+          },
           { text: ' SOMMAIRE ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
         ],
       },
@@ -165,16 +233,31 @@ function buildLockedPage(attemptedLevel: number, maxAllowed: number): PageSource
   };
 }
 
-function buildAnswerPage(level: ManifestLevel, isRetry: boolean): PageSource {
+function buildAnswerPage(level: ManifestLevel, isRetry: boolean, lang?: Lang): PageSource {
   const headerText = isRetry
-    ? ' LES ESPRITS RESTENT MUETS...           '
-    : ` SAISIE DU CODE - ${level.id}                    `.slice(0, 40);
+    ? tr(
+        lang,
+        ' LES ESPRITS RESTENT MUETS...           ',
+        ' THE SPIRITS STAY SILENT...             ',
+      )
+    : tr(
+        lang,
+        ` SAISIE DU CODE - ${level.id}                    `,
+        ` CODE ENTRY - ${level.id}                         `,
+      ).slice(0, 40);
 
   return {
-    id: isRetry
-      ? `fantome/wrong-${level.id.toLowerCase()}`
-      : `fantome/answer-${level.id.toLowerCase()}`,
-    status: `3615 FANTOME - ${level.id}       IDENTIFICATION`,
+    id: localizedId(
+      isRetry
+        ? `fantome/wrong-${level.id.toLowerCase()}`
+        : `fantome/answer-${level.id.toLowerCase()}`,
+      lang,
+    ),
+    status: tr(
+      lang,
+      `3615 FANTOME - ${level.id}       IDENTIFICATION`,
+      statusEn(`3615 FANTOME - ${level.id}`, 'CODE ENTRY'),
+    ),
     rows: [
       {
         row: 1,
@@ -193,8 +276,12 @@ function buildAnswerPage(level: ManifestLevel, isRetry: boolean): PageSource {
         segments: [
           {
             text: isRetry
-              ? 'Ce mot ne réveille pas le répartiteur.'
-              : `Transmission : ${level.title}`.slice(0, 38),
+              ? tr(lang, 'Ce mot ne réveille pas le répartiteur.', 'This word does not wake the router.')
+              : tr(
+                  lang,
+                  `Transmission : ${level.title}`,
+                  `Transmission: ${levelTitle(level, lang)}`,
+                ).slice(0, 38),
             fg: isRetry ? COLOURS.YELLOW : COLOURS.WHITE,
           },
         ],
@@ -205,8 +292,12 @@ function buildAnswerPage(level: ManifestLevel, isRetry: boolean): PageSource {
         segments: [
           {
             text: isRetry
-              ? 'Essayez à nouveau (casse et accents'
-              : 'Inscrivez la clef lue dans le signal',
+              ? tr(lang, 'Essayez à nouveau (casse et accents', 'Try again (case and accents')
+              : tr(
+                  lang,
+                  'Inscrivez la clef lue dans le signal',
+                  'Write the key read in the signal',
+                ),
             fg: COLOURS.WHITE,
           },
         ],
@@ -217,8 +308,8 @@ function buildAnswerPage(level: ManifestLevel, isRetry: boolean): PageSource {
         segments: [
           {
             text: isRetry
-              ? 'ignorés) ou réécoutez avec RETOUR :'
-              : '(majuscules et accents ignorés) :',
+              ? tr(lang, 'ignorés) ou réécoutez avec RETOUR :', 'ignored) or replay with RETOUR:')
+              : tr(lang, '(majuscules et accents ignorés) :', '(case and accents ignored):'),
             fg: COLOURS.CYAN,
           },
         ],
@@ -227,7 +318,11 @@ function buildAnswerPage(level: ManifestLevel, isRetry: boolean): PageSource {
         row: 15,
         col: 2,
         segments: [
-          { text: 'Code lu :   ................', fg: COLOURS.YELLOW },
+          // Both labels are 12 characters: the input field does not move.
+          {
+            text: tr(lang, 'Code lu :   ', 'Code read : ') + '................',
+            fg: COLOURS.YELLOW,
+          },
         ],
       },
       {
@@ -235,9 +330,9 @@ function buildAnswerPage(level: ManifestLevel, isRetry: boolean): PageSource {
         col: 2,
         segments: [
           { text: ' ENVOI ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
-          { text: ' valider ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+          { text: tr(lang, ' valider ', ' validate '), fg: COLOURS.WHITE, bg: COLOURS.BLACK },
           { text: ' RETOUR ', fg: COLOURS.BLACK, bg: COLOURS.YELLOW },
-          { text: ' réécouter', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+          { text: tr(lang, ' réécouter', ' replay'), fg: COLOURS.WHITE, bg: COLOURS.BLACK },
         ],
       },
       {
@@ -245,7 +340,11 @@ function buildAnswerPage(level: ManifestLevel, isRetry: boolean): PageSource {
         col: 2,
         segments: [
           { text: ' GUIDE ', fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
-          { text: ' indice radio du niveau', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+          {
+            text: tr(lang, ' indice radio du niveau', ' radio hint for this level'),
+            fg: COLOURS.WHITE,
+            bg: COLOURS.BLACK,
+          },
         ],
       },
     ],
@@ -255,17 +354,26 @@ function buildAnswerPage(level: ManifestLevel, isRetry: boolean): PageSource {
 function buildSuccessPage(
   level: ManifestLevel,
   hasNextLevel: boolean,
+  lang?: Lang,
 ): PageSource {
   return {
-    id: `fantome/success-${level.id.toLowerCase()}`,
-    status: `3615 FANTOME - ${level.id}          DEVERROUILLE`,
+    id: localizedId(`fantome/success-${level.id.toLowerCase()}`, lang),
+    status: tr(
+      lang,
+      `3615 FANTOME - ${level.id}          DEVERROUILLE`,
+      statusEn(`3615 FANTOME - ${level.id}`, 'UNLOCKED'),
+    ),
     rows: [
       {
         row: 1,
         col: 1,
         segments: [
           {
-            text: ` RELAIS ${level.id} APAISE - CLEF RECONNUE       `.slice(0, 40),
+            text: tr(
+              lang,
+              ` RELAIS ${level.id} APAISE - CLEF RECONNUE       `,
+              ` RELAY ${level.id} AT PEACE - KEY ACCEPTED       `,
+            ).slice(0, 40),
             fg: COLOURS.BLACK,
             bg: COLOURS.GREEN,
           },
@@ -276,7 +384,11 @@ function buildSuccessPage(
         col: 2,
         segments: [
           {
-            text: `Le spectre "${level.title}"`.slice(0, 38),
+            text: tr(
+              lang,
+              `Le spectre "${level.title}"`,
+              `The spectre "${levelTitle(level, lang)}"`,
+            ).slice(0, 38),
             fg: COLOURS.GREEN,
           },
         ],
@@ -285,7 +397,10 @@ function buildSuccessPage(
         row: 6,
         col: 2,
         segments: [
-          { text: 'vous ouvre le passage suivant.', fg: COLOURS.WHITE },
+          {
+            text: tr(lang, 'vous ouvre le passage suivant.', 'opens the next passage for you.'),
+            fg: COLOURS.WHITE,
+          },
         ],
       },
       {
@@ -294,8 +409,8 @@ function buildSuccessPage(
         segments: [
           {
             text: hasNextLevel
-              ? 'Une nouvelle porteuse s éveille plus'
-              : 'Toutes les transmissions ont livré',
+              ? tr(lang, 'Une nouvelle porteuse s éveille plus', 'A new carrier wakes up farther')
+              : tr(lang, 'Toutes les transmissions ont livré', 'All the transmissions have given'),
             fg: COLOURS.CYAN,
           },
         ],
@@ -306,8 +421,8 @@ function buildSuccessPage(
         segments: [
           {
             text: hasNextLevel
-              ? 'loin sur le câble souterrain...'
-              : 'leur secret. Découvrez l épilogue !',
+              ? tr(lang, 'loin sur le câble souterrain...', 'along the underground cable...')
+              : tr(lang, 'leur secret. Découvrez l épilogue !', 'up their secret. Read the epilogue!'),
             fg: COLOURS.CYAN,
           },
         ],
@@ -318,7 +433,9 @@ function buildSuccessPage(
         segments: [
           { text: ' SUITE ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
           {
-            text: hasNextLevel ? ' niveau suivant ' : ' lire épilogue ',
+            text: hasNextLevel
+              ? tr(lang, ' niveau suivant ', ' next level ')
+              : tr(lang, ' lire épilogue ', ' read epilogue '),
             fg: COLOURS.WHITE,
             bg: COLOURS.BLACK,
           },
@@ -329,18 +446,26 @@ function buildSuccessPage(
   };
 }
 
-function buildLevelHintPage(level: ManifestLevel): PageSource {
-  const wrapped = wrapTextWords(level.hint, 36).slice(0, 6);
+function buildLevelHintPage(level: ManifestLevel, lang?: Lang): PageSource {
+  const wrapped = wrapTextWords(levelHint(level, lang), 36).slice(0, 6);
   return {
-    id: `fantome/hint-${level.id.toLowerCase()}`,
-    status: `3615 FANTOME - INDICE ${level.id}     AIDE RADIO`,
+    id: localizedId(`fantome/hint-${level.id.toLowerCase()}`, lang),
+    status: tr(
+      lang,
+      `3615 FANTOME - INDICE ${level.id}     AIDE RADIO`,
+      statusEn(`3615 FANTOME - HINT ${level.id}`, 'RADIO HELP'),
+    ),
     rows: [
       {
         row: 1,
         col: 1,
         segments: [
           {
-            text: ` INDICE RADIO - ${level.id}                      `.slice(0, 40),
+            text: tr(
+              lang,
+              ` INDICE RADIO - ${level.id}                      `,
+              ` RADIO HINT - ${level.id}                        `,
+            ).slice(0, 40),
             fg: COLOURS.BLACK,
             bg: COLOURS.MAGENTA,
           },
@@ -350,7 +475,7 @@ function buildLevelHintPage(level: ManifestLevel): PageSource {
         row: 4,
         col: 2,
         segments: [
-          { text: level.title.slice(0, 38), fg: COLOURS.YELLOW },
+          { text: levelTitle(level, lang).slice(0, 38), fg: COLOURS.YELLOW },
         ],
       },
       ...wrapped.map((line, idx) => ({
@@ -363,7 +488,11 @@ function buildLevelHintPage(level: ManifestLevel): PageSource {
         col: 2,
         segments: [
           { text: ' RETOUR ', fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
-          { text: ' revenir au niveau ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+          {
+            text: tr(lang, ' revenir au niveau ', ' back to the level '),
+            fg: COLOURS.WHITE,
+            bg: COLOURS.BLACK,
+          },
           { text: ' SOMMAIRE ', fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
         ],
       },
@@ -403,32 +532,33 @@ export function createFantomeService(
     return Math.min(levels.length, Math.max(0, unlocked) + 1);
   }
 
-  function storyOutput(levelIndex: number): ServiceOutput {
+  function storyOutput(levelIndex: number, lang?: Lang): ServiceOutput {
     const lvl = levels[clampIndex(levelIndex)];
     const page = STORY_PAGES_BY_ID[lvl.storyPage] ?? FANTOME_STORY_L1_PAGE;
-    return encodePageToOutput(page, { downloadWav: downloadMeta(lvl) });
+    return encodePageToOutput(page, lang, { downloadWav: downloadMeta(lvl, lang) });
   }
 
-  function receivingOutput(levelIndex: number): ServiceOutput {
+  // The recording itself stays French in every language.
+  function receivingOutput(levelIndex: number, lang?: Lang): ServiceOutput {
     const lvl = levels[clampIndex(levelIndex)];
     return {
       pageId: `fantome/rx-${lvl.id.toLowerCase()}`,
       bytes: new Uint8Array([0x0c]),
       playWav: `/${lvl.wav.replace(/^\/+/, '')}`,
-      downloadWav: downloadMeta(lvl),
+      downloadWav: downloadMeta(lvl, lang),
     };
   }
 
-  function answerOutput(levelIndex: number, isRetry: boolean): ServiceOutput {
+  function answerOutput(levelIndex: number, isRetry: boolean, lang?: Lang): ServiceOutput {
     const lvl = levels[clampIndex(levelIndex)];
-    return encodePageToOutput(buildAnswerPage(lvl, isRetry), {
+    return encodePageToOutput(buildAnswerPage(lvl, isRetry, lang), lang, {
       input: FANTOME_CODE_INPUT,
-      downloadWav: downloadMeta(lvl),
+      downloadWav: downloadMeta(lvl, lang),
     });
   }
 
-  function menuOutput(): ServiceOutput {
-    return encodePageToOutput(FANTOME_ACCUEIL_PAGE, {
+  function menuOutput(lang?: Lang): ServiceOutput {
+    return encodePageToOutput(FANTOME_ACCUEIL_PAGE, lang, {
       input: FANTOME_MENU_INPUT,
     });
   }
@@ -436,14 +566,14 @@ export function createFantomeService(
   return {
     id: 'FANTOME',
 
-    init(): [FantomeState, ServiceOutput] {
+    init(lang?: Lang): [FantomeState, ServiceOutput] {
       const initialUnlocked = progressStore ? progressStore.readUnlocked() : 0;
       return [
         {
           unlocked: Math.min(levels.length, Math.max(0, initialUnlocked)),
           view: { kind: 'menu' },
         },
-        menuOutput(),
+        menuOutput(lang),
       ];
     },
 
@@ -451,6 +581,7 @@ export function createFantomeService(
       state: FantomeState,
       input: ServiceInput,
     ): [FantomeState, ServiceOutput | null] {
+      const lang = input.lang;
       const syncedUnlocked = progressStore
         ? Math.max(state.unlocked, progressStore.readUnlocked())
         : state.unlocked;
@@ -459,7 +590,7 @@ export function createFantomeService(
       if (input.key === 'Sommaire') {
         return [
           { unlocked: syncedUnlocked, view: { kind: 'menu' } },
-          menuOutput(),
+          menuOutput(lang),
         ];
       }
 
@@ -481,8 +612,8 @@ export function createFantomeService(
                 levelIndex: v.levelIndex,
               },
             },
-            encodePageToOutput(buildLevelHintPage(lvl), {
-              downloadWav: downloadMeta(lvl),
+            encodePageToOutput(buildLevelHintPage(lvl, lang), lang, {
+              downloadWav: downloadMeta(lvl, lang),
             }),
           ];
         }
@@ -491,7 +622,7 @@ export function createFantomeService(
             unlocked: syncedUnlocked,
             view: { kind: 'guide', returnTo: 'menu', levelIndex: null },
           },
-          encodePageToOutput(FANTOME_GUIDE_PAGE),
+          encodePageToOutput(FANTOME_GUIDE_PAGE, lang),
         ];
       }
 
@@ -502,7 +633,7 @@ export function createFantomeService(
               if (syncedUnlocked >= levels.length) {
                 return [
                   { unlocked: syncedUnlocked, view: { kind: 'final' } },
-                  encodePageToOutput(FANTOME_FINAL_PAGE),
+                  encodePageToOutput(FANTOME_FINAL_PAGE, lang),
                 ];
               }
               const frontierIdx = clampIndex(syncedUnlocked);
@@ -511,7 +642,7 @@ export function createFantomeService(
                   unlocked: syncedUnlocked,
                   view: { kind: 'story', levelIndex: frontierIdx },
                 },
-                storyOutput(frontierIdx),
+                storyOutput(frontierIdx, lang),
               ];
             }
 
@@ -523,7 +654,7 @@ export function createFantomeService(
                   unlocked: syncedUnlocked,
                   view: { kind: 'locked', attemptedLevel: attempted },
                 },
-                encodePageToOutput(buildLockedPage(attempted, maxLevelNum)),
+                encodePageToOutput(buildLockedPage(attempted, maxLevelNum, lang), lang),
               ];
             }
             const idx = reqNum - 1;
@@ -532,7 +663,7 @@ export function createFantomeService(
                 unlocked: syncedUnlocked,
                 view: { kind: 'story', levelIndex: idx },
               },
-              storyOutput(idx),
+              storyOutput(idx, lang),
             ];
           }
 
@@ -540,7 +671,7 @@ export function createFantomeService(
             if (syncedUnlocked >= levels.length) {
               return [
                 { unlocked: syncedUnlocked, view: { kind: 'final' } },
-                encodePageToOutput(FANTOME_FINAL_PAGE),
+                encodePageToOutput(FANTOME_FINAL_PAGE, lang),
               ];
             }
             const frontierIdx = clampIndex(syncedUnlocked);
@@ -549,7 +680,7 @@ export function createFantomeService(
                 unlocked: syncedUnlocked,
                 view: { kind: 'story', levelIndex: frontierIdx },
               },
-              storyOutput(frontierIdx),
+              storyOutput(frontierIdx, lang),
             ];
           }
           return [state, null];
@@ -563,13 +694,13 @@ export function createFantomeService(
                 unlocked: syncedUnlocked,
                 view: { kind: 'story', levelIndex: frontierIdx },
               },
-              storyOutput(frontierIdx),
+              storyOutput(frontierIdx, lang),
             ];
           }
           if (input.key === 'Retour') {
             return [
               { unlocked: syncedUnlocked, view: { kind: 'menu' } },
-              menuOutput(),
+              menuOutput(lang),
             ];
           }
           return [state, null];
@@ -583,7 +714,7 @@ export function createFantomeService(
                 unlocked: syncedUnlocked,
                 view: { kind: 'receiving', levelIndex: idx },
               },
-              receivingOutput(idx),
+              receivingOutput(idx, lang),
             ];
           }
           if (input.key === 'Suite') {
@@ -593,13 +724,13 @@ export function createFantomeService(
                 unlocked: syncedUnlocked,
                 view: { kind: 'answer', levelIndex: idx },
               },
-              answerOutput(idx, false),
+              answerOutput(idx, false, lang),
             ];
           }
           if (input.key === 'Retour') {
             return [
               { unlocked: syncedUnlocked, view: { kind: 'menu' } },
-              menuOutput(),
+              menuOutput(lang),
             ];
           }
           return [state, null];
@@ -613,7 +744,7 @@ export function createFantomeService(
                 unlocked: syncedUnlocked,
                 view: { kind: 'answer', levelIndex: idx },
               },
-              answerOutput(idx, false),
+              answerOutput(idx, false, lang),
             ];
           }
           if (input.key === 'Retour') {
@@ -622,7 +753,7 @@ export function createFantomeService(
                 unlocked: syncedUnlocked,
                 view: { kind: 'story', levelIndex: idx },
               },
-              storyOutput(idx),
+              storyOutput(idx, lang),
             ];
           }
           return [state, null];
@@ -650,7 +781,8 @@ export function createFantomeService(
                   view: { kind: 'success', levelIndex: idx },
                 },
                 encodePageToOutput(
-                  buildSuccessPage(lvl, idx + 1 < levels.length),
+                  buildSuccessPage(lvl, idx + 1 < levels.length, lang),
+                  lang,
                 ),
               ];
             }
@@ -659,7 +791,7 @@ export function createFantomeService(
                 unlocked: syncedUnlocked,
                 view: { kind: 'wrong', levelIndex: idx },
               },
-              answerOutput(idx, true),
+              answerOutput(idx, true, lang),
             ];
           }
           if (input.key === 'Retour') {
@@ -668,7 +800,7 @@ export function createFantomeService(
                 unlocked: syncedUnlocked,
                 view: { kind: 'story', levelIndex: idx },
               },
-              storyOutput(idx),
+              storyOutput(idx, lang),
             ];
           }
           return [state, null];
@@ -684,18 +816,18 @@ export function createFantomeService(
                   unlocked: syncedUnlocked,
                   view: { kind: 'story', levelIndex: nextIdx },
                 },
-                storyOutput(nextIdx),
+                storyOutput(nextIdx, lang),
               ];
             }
             return [
               { unlocked: syncedUnlocked, view: { kind: 'final' } },
-              encodePageToOutput(FANTOME_FINAL_PAGE),
+              encodePageToOutput(FANTOME_FINAL_PAGE, lang),
             ];
           }
           if (input.key === 'Retour') {
             return [
               { unlocked: syncedUnlocked, view: { kind: 'menu' } },
-              menuOutput(),
+              menuOutput(lang),
             ];
           }
           return [state, null];
@@ -707,7 +839,7 @@ export function createFantomeService(
             if (lvlIdx === null || state.view.returnTo === 'menu') {
               return [
                 { unlocked: syncedUnlocked, view: { kind: 'menu' } },
-                menuOutput(),
+                menuOutput(lang),
               ];
             }
             if (state.view.returnTo === 'receiving') {
@@ -716,7 +848,7 @@ export function createFantomeService(
                   unlocked: syncedUnlocked,
                   view: { kind: 'receiving', levelIndex: lvlIdx },
                 },
-                receivingOutput(lvlIdx),
+                receivingOutput(lvlIdx, lang),
               ];
             }
             if (
@@ -731,7 +863,7 @@ export function createFantomeService(
                     levelIndex: lvlIdx,
                   },
                 },
-                answerOutput(lvlIdx, state.view.returnTo === 'wrong'),
+                answerOutput(lvlIdx, state.view.returnTo === 'wrong', lang),
               ];
             }
             return [
@@ -739,7 +871,7 @@ export function createFantomeService(
                 unlocked: syncedUnlocked,
                 view: { kind: 'story', levelIndex: lvlIdx },
               },
-              storyOutput(lvlIdx),
+              storyOutput(lvlIdx, lang),
             ];
           }
           return [state, null];
@@ -749,7 +881,7 @@ export function createFantomeService(
           if (input.key === 'Retour' || input.key === 'Suite') {
             return [
               { unlocked: syncedUnlocked, view: { kind: 'menu' } },
-              menuOutput(),
+              menuOutput(lang),
             ];
           }
           return [state, null];

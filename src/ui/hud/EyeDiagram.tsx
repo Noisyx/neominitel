@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type MutableRefObject, type ReactElement } from 'react';
+import { useTr } from '../i18n';
 import { extractEyeTraces, type HudSignalBuffer } from './hudStore';
 
 export interface EyeDiagramProps {
@@ -21,6 +22,7 @@ function hzToY(hz: number): number {
  * window (`[0.25 T, 0.75 T]`) and threshold line (Requirements 8.1 & 8.4).
  */
 export function EyeDiagram({ bufferRef }: EyeDiagramProps): ReactElement {
+  const tr = useTr();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [traceCount, setTraceCount] = useState<number>(0);
   const [openingHz, setOpeningHz] = useState<number>(0);
@@ -71,13 +73,13 @@ export function EyeDiagram({ bufferRef }: EyeDiagramProps): ReactElement {
 
         ctx.strokeStyle = 'rgba(100, 210, 255, 0.38)';
         ctx.lineWidth = 1.15;
-        for (const tr of traces) {
+        for (const trace of traces) {
           ctx.beginPath();
           let sumMid = 0;
           let countMid = 0;
-          for (let i = 0; i < tr.xNorm.length; i++) {
-            const xn = tr.xNorm[i];
-            const f = tr.freqHz[i];
+          for (let i = 0; i < trace.xNorm.length; i++) {
+            const xn = trace.xNorm[i];
+            const f = trace.freqHz[i];
             const x = (xn / 2) * CANVAS_W;
             const y = hzToY(f);
             if (i === 0) ctx.moveTo(x, y);
@@ -111,14 +113,19 @@ export function EyeDiagram({ bufferRef }: EyeDiagramProps): ReactElement {
     return () => window.cancelAnimationFrame(rafId);
   }, [bufferRef]);
 
-  const srText = `Diagramme de l’œil : ${traceCount} périodes superposées, ouverture minimale ${openingHz} Hz autour du seuil.`;
+  const srText = tr(
+    `Diagramme de l’œil : ${traceCount} périodes superposées, ouverture minimale ${openingHz} Hz autour du seuil.`,
+    `Eye diagram: ${traceCount} overlaid periods, minimum opening ${openingHz} Hz around the threshold.`,
+  );
 
   return (
     <div className="nm-hud-card">
       <div className="nm-hud-card-header">
-        <span className="nm-hud-card-title">Diagramme de l&apos;œil</span>
+        <span className="nm-hud-card-title">{tr("Diagramme de l'œil", 'Eye diagram')}</span>
         <span className="nm-hud-card-meta">
-          {traceCount > 0 ? `Ouverture : ${openingHz} Hz` : 'En attente de trames'}
+          {traceCount > 0
+            ? tr(`Ouverture : ${openingHz} Hz`, `Opening: ${openingHz} Hz`)
+            : tr('En attente de trames', 'Waiting for frames')}
         </span>
       </div>
       <canvas

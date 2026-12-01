@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { useTr } from '../i18n';
 
 /** A postcard file ready to share (neominitel-plus requirement 1). */
 export interface PostcardFile {
@@ -51,36 +52,48 @@ export function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
 }
 
 export function PostcardBar({ pageBytes, postcard, preparing, canShareFiles, onPrepare, onShare, onDownload }: PostcardBarProps): ReactElement {
+  const tr = useTr();
   const ready = postcard !== null && sameBytes(postcard.bytes, pageBytes);
   return (
-    <div className="nm-wav-bar nm-postcard-bar" role="group" aria-label="Carte postale sonore">
+    <div
+      className="nm-wav-bar nm-postcard-bar"
+      role="group"
+      aria-label={tr('Carte postale sonore', 'Sound postcard')}
+    >
       <span className="nm-server-bar-label">
         {ready
-          ? `Carte postale prête (${Math.max(1, Math.round(postcard.blob.size / 1024))} ko) :`
-          : 'Carte postale sonore : envoyez cette page en fichier audio.'}
+          ? tr(
+              `Carte postale prête (${Math.max(1, Math.round(postcard.blob.size / 1024))} ko) :`,
+              `Postcard ready (${Math.max(1, Math.round(postcard.blob.size / 1024))} KB):`,
+            )
+          : tr(
+              'Carte postale sonore : envoyez cette page en fichier audio.',
+              'Sound postcard: send this page as an audio file.',
+            )}
       </span>
       <div className="nm-wav-links">
         {!ready && (
           <button type="button" className="nm-btn" disabled={preparing} onClick={onPrepare}>
-            {preparing ? 'Préparation…' : 'Préparer la carte postale'}
+            {preparing ? tr('Préparation…', 'Preparing…') : tr('Préparer la carte postale', 'Prepare the postcard')}
           </button>
         )}
         {ready && canShareFiles && (
           <button type="button" className="nm-btn nm-btn-connexion" onClick={onShare}>
-            Partager
+            {tr('Partager', 'Share')}
           </button>
         )}
         {ready && (
           <button type="button" className="nm-btn" onClick={onDownload}>
-            Télécharger le .wav
+            {tr('Télécharger le .wav', 'Download the .wav')}
           </button>
         )}
       </div>
       {ready && (
         <span className="nm-postcard-tip">
-          Envoyez-la comme document (fichier), pas comme message vocal : la compression des messages
-          vocaux abîme le signal. Votre ami l&apos;ouvre en mode Fichier, ou la fait jouer près d&apos;un
-          appareil en mode Écoute.
+          {tr(
+            "Envoyez-la comme document (fichier), pas comme message vocal : la compression des messages vocaux abîme le signal. Votre ami l'ouvre en mode Fichier, ou la fait jouer près d'un appareil en mode Écoute.",
+            'Send it as a document (file), not as a voice message: voice message compression damages the signal. Your friend opens it in File mode, or plays it near a device in Listen mode.',
+          )}
         </span>
       )}
     </div>

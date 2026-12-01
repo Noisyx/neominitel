@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { CHANNELS, type QualityEvent } from '../../modem';
+import { useTr } from '../i18n';
 import { BerChart, type BerPoint } from './BerChart';
 import { DiscriminatorTrace } from './DiscriminatorTrace';
 import { EyeDiagram } from './EyeDiagram';
@@ -76,6 +77,7 @@ export function MathHud({
   onRunSevenReceptions,
   simSlot,
 }: MathHudProps): ReactElement {
+  const tr = useTr();
   const hasMathsPanels =
     showBerChart || berPoints.length > 0 || showVoteCerPanel;
   const hasSimTab = Boolean(simSlot);
@@ -96,13 +98,13 @@ export function MathHud({
 
   if (!visible) {
     return (
-      <aside className="nm-hud-collapsed" aria-label="Tableau de bord mathématique replié">
+      <aside className="nm-hud-collapsed" aria-label={tr('Tableau de bord mathématique replié', 'Math dashboard collapsed')}>
         <button
           type="button"
           className="nm-btn"
           onClick={onToggleVisible}
         >
-          Afficher le HUD mathématique
+          {tr('Afficher le HUD mathématique', 'Show the math HUD')}
         </button>
       </aside>
     );
@@ -116,12 +118,12 @@ export function MathHud({
         : 'signal';
 
   return (
-    <aside className="nm-hud" aria-label="Tableau de bord mathématique du modem V.23">
+    <aside className="nm-hud" aria-label={tr('Tableau de bord mathématique du modem V.23', 'Math dashboard of the V.23 modem')}>
       <div className="nm-hud-header">
         <div className="nm-hud-header-left">
-          <h2 className="nm-hud-title">Sous le capot · Signal V.23</h2>
+          <h2 className="nm-hud-title">{tr('Sous le capot · Signal V.23', 'Under the hood · V.23 signal')}</h2>
           {(hasSimTab || hasMathsPanels) && (
-            <div className="nm-hud-tabs" role="tablist" aria-label="Vues du laboratoire">
+            <div className="nm-hud-tabs" role="tablist" aria-label={tr('Vues du laboratoire', 'Lab views')}>
               <button
                 type="button"
                 role="tab"
@@ -129,7 +131,7 @@ export function MathHud({
                 className="nm-hud-tab"
                 onClick={() => setActiveTab('signal')}
               >
-                Signal
+                {tr('Signal', 'Signal')}
               </button>
               {hasSimTab && (
                 <button
@@ -139,7 +141,7 @@ export function MathHud({
                   className="nm-hud-tab"
                   onClick={() => setActiveTab('sim')}
                 >
-                  Perturber la ligne
+                  {tr('Perturber la ligne', 'Disturb the line')}
                 </button>
               )}
               {hasMathsPanels && (
@@ -150,14 +152,14 @@ export function MathHud({
                   className="nm-hud-tab"
                   onClick={() => setActiveTab('maths')}
                 >
-                  Courbes BER & Vote
+                  {tr('Courbes BER & Vote', 'BER curves & Vote')}
                 </button>
               )}
             </div>
           )}
         </div>
 
-        <div className="nm-hud-toggles" role="group" aria-label="Traitements du récepteur">
+        <div className="nm-hud-toggles" role="group" aria-label={tr('Traitements du récepteur', 'Receiver processing')}>
           <button
             type="button"
             className="nm-btn nm-hud-toggle"
@@ -169,9 +171,9 @@ export function MathHud({
               data-active={thresholdMode === 'adaptive' ? 'true' : 'false'}
               aria-hidden="true"
             />
-            <span>Accord automatique</span>
+            <span>{tr('Accord automatique', 'Auto tuning')}</span>
             <span className="nm-toggle-state">
-              {thresholdMode === 'adaptive' ? 'Activé' : 'Fixe'}
+              {thresholdMode === 'adaptive' ? tr('Activé', 'On') : tr('Fixe', 'Fixed')}
             </span>
           </button>
 
@@ -186,9 +188,9 @@ export function MathHud({
               data-active={voteOn ? 'true' : 'false'}
               aria-hidden="true"
             />
-            <span>Vote</span>
+            <span>{tr('Vote', 'Vote')}</span>
             <span className="nm-toggle-state">
-              {voteOn ? 'Activé' : 'Arrêt'}
+              {voteOn ? tr('Activé', 'On') : tr('Arrêt', 'Off')}
             </span>
           </button>
 
@@ -197,7 +199,10 @@ export function MathHud({
               type="button"
               className="nm-btn nm-hud-toggle"
               aria-pressed={rxChannel === 'backward'}
-              title={`Écoute la voie retour à ${CHANNELS.backward.baud} bauds (${CHANNELS.backward.markHz} / ${CHANNELS.backward.spaceHz} Hz) au lieu de la voie aller`}
+              title={tr(
+                `Écoute la voie retour à ${CHANNELS.backward.baud} bauds (${CHANNELS.backward.markHz} / ${CHANNELS.backward.spaceHz} Hz) au lieu de la voie aller`,
+                `Listens to the return channel at ${CHANNELS.backward.baud} baud (${CHANNELS.backward.markHz} / ${CHANNELS.backward.spaceHz} Hz) instead of the forward channel`,
+              )}
               onClick={onToggleRxChannel}
             >
               <span
@@ -205,9 +210,9 @@ export function MathHud({
                 data-active={rxChannel === 'backward' ? 'true' : 'false'}
                 aria-hidden="true"
               />
-              <span>Écoute voie retour</span>
+              <span>{tr('Écoute voie retour', 'Listen to return channel')}</span>
               <span className="nm-toggle-state">
-                {rxChannel === 'backward' ? `${CHANNELS.backward.baud} bd` : 'Arrêt'}
+                {rxChannel === 'backward' ? `${CHANNELS.backward.baud} bd` : tr('Arrêt', 'Off')}
               </span>
             </button>
           )}
@@ -217,7 +222,7 @@ export function MathHud({
             className="nm-btn nm-hud-hide-btn"
             onClick={onToggleVisible}
           >
-            Masquer
+            {tr('Masquer', 'Hide')}
           </button>
         </div>
       </div>

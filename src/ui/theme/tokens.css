@@ -1777,3 +1777,23 @@ body {
   font-family: var(--nm-font-mono);
   font-size: 11px;
 }
+
+/* i18n: FR / EN switch, always visible next to the brand (also on phones) */
+.nm-lang-switch {
+  display: inline-flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.nm-lang-switch .nm-btn {
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-family: var(--nm-font-mono);
+}
+
+.nm-lang-switch .nm-btn[aria-pressed='true'] {
+  background-color: var(--nm-accent);
+  color: var(--nm-accent-ink);
+  border-color: var(--nm-accent);
+}

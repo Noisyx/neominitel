@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MutableRefObject, type ReactElement } from 'react';
 import { CHANNELS } from '../../modem';
+import { useTr } from '../i18n';
 import type { HudSignalBuffer } from './hudStore';
 
 export interface DiscriminatorTraceProps {
@@ -25,6 +26,7 @@ function hzToY(hz: number): number {
 export function DiscriminatorTrace({
   bufferRef,
 }: DiscriminatorTraceProps): ReactElement {
+  const tr = useTr();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [thresholdReadout, setThresholdReadout] = useState<number>(
     CHANNELS.forward.thresholdHz,
@@ -129,13 +131,16 @@ export function DiscriminatorTrace({
     return () => window.cancelAnimationFrame(rafId);
   }, [bufferRef]);
 
-  const srText = `Sortie du discriminateur : seuil de décision à ${thresholdReadout} Hz, ${windowCountReadout} fenêtres de bits visibles.`;
+  const srText = tr(
+    `Sortie du discriminateur : seuil de décision à ${thresholdReadout} Hz, ${windowCountReadout} fenêtres de bits visibles.`,
+    `Discriminator output: decision threshold at ${thresholdReadout} Hz, ${windowCountReadout} bit windows visible.`,
+  );
 
   return (
     <div className="nm-hud-card">
       <div className="nm-hud-card-header">
-        <span className="nm-hud-card-title">Discriminateur & fenêtres bits</span>
-        <span className="nm-hud-card-meta">{`Seuil : ${thresholdReadout} Hz`}</span>
+        <span className="nm-hud-card-title">{tr('Discriminateur & fenêtres bits', 'Discriminator & bit windows')}</span>
+        <span className="nm-hud-card-meta">{tr(`Seuil : ${thresholdReadout} Hz`, `Threshold: ${thresholdReadout} Hz`)}</span>
       </div>
       <canvas
         ref={canvasRef}

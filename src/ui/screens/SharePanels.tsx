@@ -2,12 +2,13 @@
 // QR code, personal gallery, FANTOME challenge).
 import { useMemo, useState, type ReactElement } from 'react';
 import { CHANNELS, FRAME } from '../../modem';
-import { buildChallenge, DEFI_WORD_MAX, HAUNTINGS } from '../../services/defi';
+import { buildChallenge, DEFI_WORD_MAX, hauntingText, HAUNTINGS } from '../../services/defi';
 import { encodeDraft, type LibreDraft } from '../../services/libre-editor';
 
 const CHARS_PER_SECOND = CHANNELS.forward.baud / FRAME.bitsPerFrame;
 import { encodeShareLink, MAX_GALLERY_PAGES, MAX_HINT_CHARS, MAX_TITLE_CHARS, type SharedChallenge, type SharePayload } from '../../services/share-codec';
 import { addToGallery, browserGalleryStorage, readGallery, removeFromGallery, type GalleryStorage } from '../gallery-store';
+import { useLang, useTr } from '../i18n';
 import { QrCode } from '../qr/QrCode';
 
 /** The page URL without its fragment (base of every share link). */
@@ -41,11 +42,12 @@ interface LinkResultProps {
 
 /** A share link with its QR code. */
 export function LinkResult({ url, label }: LinkResultProps): ReactElement {
+  const tr = useTr();
   return (
     <div className="nm-share-result">
       <input type="text" readOnly className="nm-libre-link" value={url} aria-label={label} />
-      <span className="nm-share-tip">{`${url.length} caractères`}</span>
-      <QrCode text={url} label={`QR code : ${label}`} />
+      <span className="nm-share-tip">{tr(`${url.length} caractères`, `${url.length} characters`)}</span>
+      <QrCode text={url} label={tr(`QR code : ${label}`, `QR code: ${label}`)} />
     </div>
   );
 }
@@ -63,10 +65,11 @@ export interface GalleryPanelProps {
 
 /** "Ma galerie": up to 9 pages kept in this browser, shared as one link (3615 GALERIE). */
 export function GalleryPanel({ bytes, shareBaseUrl, storage }: GalleryPanelProps): ReactElement {
+  const tr = useTr();
   const store = storage === undefined ? browserGalleryStorage() : storage;
   const [list, setList] = useState(() => readGallery(store));
   const [title, setTitle] = useState('');
-  const [galleryTitle, setGalleryTitle] = useState('Ma galerie 3615');
+  const [galleryTitle, setGalleryTitle] = useState(() => tr('Ma galerie 3615', 'My 3615 gallery'));
   const [url, setUrl] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -77,14 +80,17 @@ export function GalleryPanel({ bytes, shareBaseUrl, storage }: GalleryPanelProps
     setUrl(null);
     if (res.ok) {
       setTitle('');
-      setNotice(`Page ajoutée (${res.list.length}/${MAX_GALLERY_PAGES}).`);
+      setNotice(tr(`Page ajoutée (${res.list.length}/${MAX_GALLERY_PAGES}).`, `Page added (${res.list.length}/${MAX_GALLERY_PAGES}).`));
     } else {
       setNotice(
         res.reason === 'full'
-          ? `Galerie pleine : ${MAX_GALLERY_PAGES} pages au plus.`
+          ? tr(`Galerie pleine : ${MAX_GALLERY_PAGES} pages au plus.`, `Gallery full: ${MAX_GALLERY_PAGES} pages at most.`)
           : res.reason === 'storage'
-            ? 'Ce navigateur ne peut pas garder la galerie (stockage local indisponible).'
-            : 'Page invalide.',
+            ? tr(
+                'Ce navigateur ne peut pas garder la galerie (stockage local indisponible).',
+                'This browser cannot keep the gallery (local storage unavailable).',
+              )
+            : tr('Page invalide.', 'Invalid page.'),
       );
     }
   }
@@ -93,23 +99,39 @@ export function GalleryPanel({ bytes, shareBaseUrl, storage }: GalleryPanelProps
     if (list.length === 0) return;
     const link = await linkFor(shareBaseUrl ?? defaultShareBase(), { kind: 'gallery', title: galleryTitle.slice(0, MAX_TITLE_CHARS), pages: list });
     setUrl(link);
-    setNotice((await copy(link)) ? 'Lien de la galerie copié : vos amis ouvrent 3615 GALERIE.' : 'Copiez le lien ci-dessous.');
+    setNotice(
+      (await copy(link))
+        ? tr('Lien de la galerie copié : vos amis ouvrent 3615 GALERIE.', 'Gallery link copied: your friends open 3615 GALERIE.')
+        : tr('Copiez le lien ci-dessous.', 'Copy the link below.'),
+    );
   }
 
   return (
     <fieldset className="nm-libre-lines nm-share-panel">
-      <legend>{`Ma galerie (${list.length}/${MAX_GALLERY_PAGES} pages, gardées dans ce navigateur)`}</legend>
+      <legend>
+        {tr(
+          `Ma galerie (${list.length}/${MAX_GALLERY_PAGES} pages, gardées dans ce navigateur)`,
+          `My gallery (${list.length}/${MAX_GALLERY_PAGES} pages, kept in this browser)`,
+        )}
+      </legend>
       <div className="nm-libre-row">
-        <input type="text" maxLength={MAX_TITLE_CHARS} value={title} placeholder="Titre de la page" aria-label="Titre de la page dans la galerie" onChange={(e) => setTitle(e.target.value)} />
+        <input
+          type="text"
+          maxLength={MAX_TITLE_CHARS}
+          value={title}
+          placeholder={tr('Titre de la page', 'Page title')}
+          aria-label={tr('Titre de la page dans la galerie', 'Page title in the gallery')}
+          onChange={(e) => setTitle(e.target.value)}
+        />
         <button type="button" className="nm-btn" disabled={!bytes || list.length >= MAX_GALLERY_PAGES} onClick={add}>
-          Ajouter à ma galerie
+          {tr('Ajouter à ma galerie', 'Add to my gallery')}
         </button>
       </div>
       {list.length > 0 && (
         <ol className="nm-share-list">
           {list.map((e, i) => (
             <li key={`${i}-${e.title}`}>
-              <span>{`${e.title} · ${e.bytes.length} octets`}</span>{' '}
+              <span>{tr(`${e.title} · ${e.bytes.length} octets`, `${e.title} · ${e.bytes.length} bytes`)}</span>{' '}
               <button
                 type="button"
                 className="nm-btn"
@@ -118,19 +140,19 @@ export function GalleryPanel({ bytes, shareBaseUrl, storage }: GalleryPanelProps
                   setUrl(null);
                 }}
               >
-                Retirer
+                {tr('Retirer', 'Remove')}
               </button>
             </li>
           ))}
         </ol>
       )}
       <div className="nm-libre-row">
-        <input type="text" maxLength={MAX_TITLE_CHARS} value={galleryTitle} aria-label="Titre de la galerie" onChange={(e) => setGalleryTitle(e.target.value)} />
+        <input type="text" maxLength={MAX_TITLE_CHARS} value={galleryTitle} aria-label={tr('Titre de la galerie', 'Gallery title')} onChange={(e) => setGalleryTitle(e.target.value)} />
         <button type="button" className="nm-btn" disabled={list.length === 0} onClick={() => void share()}>
-          Partager ma galerie
+          {tr('Partager ma galerie', 'Share my gallery')}
         </button>
       </div>
-      {url && <LinkResult url={url} label="Lien de la galerie" />}
+      {url && <LinkResult url={url} label={tr('Lien de la galerie', 'Gallery link')} />}
       {notice && (
         <p className="nm-vote-note" role="status">
           {notice}
@@ -149,7 +171,9 @@ export interface ChallengePanelProps {
 
 /** "Créer un défi FANTOME": a secret word on the page, haunted by a FANTOME level damage. */
 export function ChallengePanel({ draft, shareBaseUrl, onTry }: ChallengePanelProps): ReactElement {
-  const [title, setTitle] = useState('Mon défi hanté');
+  const tr = useTr();
+  const lang = useLang();
+  const [title, setTitle] = useState(() => tr('Mon défi hanté', 'My haunted challenge'));
   const [word, setWord] = useState('');
   const [hint, setHint] = useState('');
   const [row, setRow] = useState(22);
@@ -161,7 +185,7 @@ export function ChallengePanel({ draft, shareBaseUrl, onTry }: ChallengePanelPro
 
   function make(): SharedChallenge | null {
     const { salt, seed } = randomSaltAndSeed();
-    const res = buildChallenge({ title, word, hint, codeRow: row, haunting, draft, salt, seed });
+    const res = buildChallenge({ title, word, hint, codeRow: row, haunting, draft, salt, seed, lang });
     if (!res.ok) {
       setNotice(res.message);
       return null;
@@ -177,8 +201,11 @@ export function ChallengePanel({ draft, shareBaseUrl, onTry }: ChallengePanelPro
     setUrl(link);
     setNotice(
       (await copy(link))
-        ? 'Lien du défi copié. Honnêtement : un petit malin peut lire le mot dans le lien, ce n est pas un coffre-fort.'
-        : 'Copiez le lien ci-dessous.',
+        ? tr(
+            'Lien du défi copié. Honnêtement : un petit malin peut lire le mot dans le lien, ce n est pas un coffre-fort.',
+            'Challenge link copied. Honestly: a clever player can read the word in the link, it is not a vault.',
+          )
+        : tr('Copiez le lien ci-dessous.', 'Copy the link below.'),
     );
   }
 
@@ -189,31 +216,54 @@ export function ChallengePanel({ draft, shareBaseUrl, onTry }: ChallengePanelPro
 
   return (
     <fieldset className="nm-libre-lines nm-share-panel">
-      <legend>Créer un défi FANTOME</legend>
+      <legend>{tr('Créer un défi FANTOME', 'Create a FANTOME challenge')}</legend>
       <div className="nm-libre-row">
-        <input type="text" maxLength={MAX_TITLE_CHARS} value={title} aria-label="Titre du défi" onChange={(e) => { setTitle(e.target.value); edit(); }} />
-        <input type="text" maxLength={DEFI_WORD_MAX} value={word} placeholder="Mot secret" aria-label="Mot secret (3 à 16 caractères)" onChange={(e) => { setWord(e.target.value); edit(); }} />
+        <input type="text" maxLength={MAX_TITLE_CHARS} value={title} aria-label={tr('Titre du défi', 'Challenge title')} onChange={(e) => { setTitle(e.target.value); edit(); }} />
+        <input
+          type="text"
+          maxLength={DEFI_WORD_MAX}
+          value={word}
+          placeholder={tr('Mot secret', 'Secret word')}
+          aria-label={tr('Mot secret (3 à 16 caractères)', 'Secret word (3 to 16 characters)')}
+          onChange={(e) => { setWord(e.target.value); edit(); }}
+        />
         <label>
-          Rangée{' '}
+          {tr('Rangée', 'Row')}{' '}
           <input type="number" min={1} max={24} value={row} onChange={(e) => { setRow(Number(e.target.value)); edit(); }} />
         </label>
       </div>
       <div className="nm-libre-row">
-        <select value={haunting} aria-label="Hantise" onChange={(e) => { setHaunting(Number(e.target.value)); edit(); }}>
+        <select value={haunting} aria-label={tr('Hantise', 'Haunting')} onChange={(e) => { setHaunting(Number(e.target.value)); edit(); }}>
           {HAUNTINGS.map((h, i) => (
-            <option key={h.id} value={i}>{`${h.name} (${h.level})`}</option>
+            <option key={h.id} value={i}>{`${hauntingText(h, lang).name} (${h.level})`}</option>
           ))}
         </select>
-        <input type="text" maxLength={MAX_HINT_CHARS} value={hint} placeholder="Indice pour votre ami" aria-label="Indice (120 caractères au plus)" onChange={(e) => { setHint(e.target.value); edit(); }} />
+        <input
+          type="text"
+          maxLength={MAX_HINT_CHARS}
+          value={hint}
+          placeholder={tr('Indice pour votre ami', 'Hint for your friend')}
+          aria-label={tr('Indice (120 caractères au plus)', 'Hint (120 characters at most)')}
+          onChange={(e) => { setHint(e.target.value); edit(); }}
+        />
       </div>
       <p className="nm-share-tip">
         {HAUNTINGS[haunting]?.id === 'retour'
-          ? 'Voix du retour : seuls le titre et la clef partent, à 75 bauds dans le grave.'
-          : `La clef s'écrit en jaune sur la rangée ${row} de votre dessin.`}
+          ? tr(
+              'Voix du retour : seuls le titre et la clef partent, à 75 bauds dans le grave.',
+              'Return voice: only the title and the key are sent, at 75 baud in the low register.',
+            )
+          : tr(
+              `La clef s'écrit en jaune sur la rangée ${row} de votre dessin.`,
+              `The key is written in yellow on row ${row} of your drawing.`,
+            )}
       </p>
       {HAUNTINGS[haunting]?.id === 'murmure' && (
         <p className="nm-share-tip">
-          {`Murmure : la page passe 7 fois et le fantôme souffle de fausses lettres, jamais les mêmes. Durée : environ ${Math.round(7 * (pageBytes / CHARS_PER_SECOND + 0.8))} s (une page légère passe plus vite).`}
+          {tr(
+            `Murmure : la page passe 7 fois et le fantôme souffle de fausses lettres, jamais les mêmes. Durée : environ ${Math.round(7 * (pageBytes / CHARS_PER_SECOND + 0.8))} s (une page légère passe plus vite).`,
+            `Whisper: the page plays 7 times and the ghost whispers false letters, never the same ones. Duration: about ${Math.round(7 * (pageBytes / CHARS_PER_SECOND + 0.8))} s (a light page plays faster).`,
+          )}
         </p>
       )}
       <div className="nm-libre-row">
@@ -226,13 +276,13 @@ export function ChallengePanel({ draft, shareBaseUrl, onTry }: ChallengePanelPro
             if (c && onTry) onTry(c);
           }}
         >
-          Essayer mon défi
+          {tr('Essayer mon défi', 'Try my challenge')}
         </button>
         <button type="button" className="nm-btn" onClick={() => void share()}>
-          Partager le défi
+          {tr('Partager le défi', 'Share the challenge')}
         </button>
       </div>
-      {url && <LinkResult url={url} label="Lien du défi" />}
+      {url && <LinkResult url={url} label={tr('Lien du défi', 'Challenge link')} />}
       {notice && (
         <p className="nm-vote-note" role="status">
           {notice}
