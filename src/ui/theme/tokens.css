@@ -388,8 +388,8 @@ body {
 /* Minitel 1 inspired hardware terminal: large & centered by default, generous side-by-side when lab opens */
 .nm-shell {
   position: relative;
-  /* Match the case width to the largest 320×250 CRT that fits the viewport height. */
-  width: min(100%, calc(var(--nm-crt-max-h, calc(100svh - 320px)) * 1.28 + 60px));
+  /* Keep a readable CRT size on short displays; the page can scroll when the terminal needs room. */
+  width: min(100%, calc(max(var(--nm-crt-max-h, calc(100svh - 320px)), 500px) * 1.28 + 60px));
 }
 
 .nm-workspace[data-hud-open='false'] .nm-shell {
@@ -423,11 +423,9 @@ body {
 
 .nm-crt-viewport {
   position: relative;
-  /* The shell measures the room left under the window (--nm-crt-max-h, MinitelShell) so the whole
-     terminal, controls included, fits without scrolling. A 320px floor made short windows scroll:
-     the tube stayed 250px tall after Connexion even when less room remained. */
-  width: min(100%, calc(var(--nm-crt-max-h, calc(100svh - 320px)) * 1.28));
-  max-height: var(--nm-crt-max-h, none);
+  /* Fit the viewport when possible, but preserve a readable 500px tube on short screens. */
+  width: min(100%, calc(max(var(--nm-crt-max-h, calc(100svh - 320px)), 500px) * 1.28));
+  max-height: max(var(--nm-crt-max-h, calc(100svh - 320px)), 500px);
   margin: 0 auto;
   aspect-ratio: 320 / 250;
   background-color: var(--nm-crt-glass);
