@@ -21,9 +21,17 @@ export function availableCrtHeight(m: {
   return Math.max(0, Math.floor(m.windowHeight - m.frameTop - chrome - m.bottomPadding));
 }
 
+/** Room left under the measured budget so a rounded device pixel cannot open a scrollbar. */
+const CRT_FIT_SLACK_PX = 2;
+
 /**
  * Keeps CRT_MAX_HEIGHT_VAR up to date on the shell: the controls under the screen change with
  * the session (input bar, postcard, broadcast panel...), so a fixed reserve cannot fit them all.
+ *
+ * A single measure is not enough. Shrinking the tube narrows the shell, and on a shorter or
+ * narrower window the chin then wraps and the bar that appears at Connexion grows the chrome
+ * the first measure did not include. Follow-up frames may only shrink, so that wrap cannot
+ * bounce the tube back to a size that scrolls.
  */
 function useFitCrtToWindow(shellRef: RefObject<HTMLElement>): void {
   useEffect(() => {
@@ -32,32 +40,74 @@ function useFitCrtToWindow(shellRef: RefObject<HTMLElement>): void {
     const frame = shell.querySelector<HTMLElement>('.nm-shell-frame');
     if (!frame) return;
     let last = -1;
-    const update = (): void => {
+    let raf = 0;
+    let disposed = false;
+
+    const measure = (): number | null => {
       const crt = frame.querySelector<HTMLElement>('.nm-crt-viewport');
-      if (!crt) return;
+      if (!crt) return null;
       const app = shell.closest<HTMLElement>('.nm-app');
       const bottomPadding = app ? Number.parseFloat(getComputedStyle(app).paddingBottom) || 0 : 0;
-      const next = availableCrtHeight({
-        windowHeight: window.innerHeight,
+      // Fit the smaller viewport. On a phone, visualViewport is the visible area while the
+      // browser chrome is open; sizing to the taller layout viewport is what scrolled there.
+      const layoutHeight = document.documentElement.clientHeight || window.innerHeight;
+      const visualHeight = window.visualViewport?.height ?? layoutHeight;
+      return availableCrtHeight({
+        windowHeight: Math.min(layoutHeight, visualHeight),
         frameTop: frame.getBoundingClientRect().top + window.scrollY,
         frameHeight: frame.getBoundingClientRect().height,
         crtHeight: crt.getBoundingClientRect().height,
         bottomPadding,
       });
-      // Changing the CRT size changes the frame height by the same amount, so the next
-      // measurement gives the same value: no resize loop.
+    };
+
+    const apply = (allowGrow: boolean): void => {
+      const next = measure();
+      if (next === null) return;
+      if (!allowGrow && last >= 0 && next > last) return;
       if (Math.abs(next - last) < 1) return;
       last = next;
-      shell.style.setProperty(CRT_MAX_HEIGHT_VAR, `${next}px`);
+      shell.style.setProperty(CRT_MAX_HEIGHT_VAR, `${Math.max(0, next - CRT_FIT_SLACK_PX)}px`);
     };
-    update();
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+
+    // allowGrow is true for a real viewport or DOM change. The resize that follows our own
+    // write may only shrink: growing again is what bounced the tube around the chin's wrap
+    // point and left it too tall.
+    const settle = (allowGrow: boolean): void => {
+      cancelAnimationFrame(raf);
+      let frames = 0;
+      const step = (): void => {
+        apply(frames === 0 ? allowGrow : false);
+        if (frames >= 4) return;
+        frames += 1;
+        raf = requestAnimationFrame(step);
+      };
+      step();
+    };
+
+    settle(true);
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => settle(false)) : null;
     observer?.observe(frame);
-    observer?.observe(document.documentElement);
-    window.addEventListener('resize', update);
+    const app = shell.closest<HTMLElement>('.nm-app');
+    if (app) observer?.observe(app);
+    const mutations =
+      typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(() => settle(true))
+        : null;
+    mutations?.observe(frame, { childList: true, subtree: true });
+    const onViewport = (): void => settle(true);
+    window.addEventListener('resize', onViewport);
+    window.visualViewport?.addEventListener('resize', onViewport);
+    void document.fonts?.ready.then(() => {
+      if (!disposed) onViewport();
+    });
     return () => {
+      disposed = true;
+      cancelAnimationFrame(raf);
       observer?.disconnect();
-      window.removeEventListener('resize', update);
+      mutations?.disconnect();
+      window.removeEventListener('resize', onViewport);
+      window.visualViewport?.removeEventListener('resize', onViewport);
     };
   }, [shellRef]);
 }
