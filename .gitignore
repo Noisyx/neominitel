@@ -17,3 +17,6 @@ coverage/
 *.pdf
 *.zip
 _archive/
+
+# Playwright MCP output (screenshots, page snapshots, console logs)
+.playwright-mcp/
