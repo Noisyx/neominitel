@@ -493,10 +493,53 @@ export const SOMMAIRE_ERREUR_PAGE: PageSource = {
   ],
 };
 
+// Shown instead of the unknown-code page when the visitor types the name of a function key
+// (GUIDE, SUITE...) as a service code: on a Minitel, keys are pressed, not typed.
+export const SOMMAIRE_TOUCHE_PAGE: PageSource = {
+  id: 'sommaire/touche',
+  status: '3615 SOMMAIRE - TOUCHE          AIDE',
+  rows: [
+    {
+      row: 1,
+      col: 1,
+      segments: [
+        { text: ' C EST UNE TOUCHE, PAS UN CODE'.padEnd(40), fg: COLOURS.WHITE, bg: COLOURS.BLUE },
+      ],
+    },
+    { row: 4, col: 2, segments: [{ text: 'Vous avez tapé le nom d une touche.', fg: COLOURS.YELLOW }] },
+    { row: 5, col: 2, segments: [{ text: 'Appuyez plutôt sur la touche elle-même,', fg: COLOURS.WHITE }] },
+    { row: 6, col: 2, segments: [{ text: 'sous l écran ou au clavier :', fg: COLOURS.WHITE }] },
+    { row: 8, col: 2, segments: [{ text: 'GUIDE      (Alt+G)   mode d emploi', fg: COLOURS.MAGENTA }] },
+    { row: 10, col: 2, segments: [{ text: 'SUITE      (Pg.Bas)  page suivante', fg: COLOURS.CYAN }] },
+    { row: 12, col: 2, segments: [{ text: 'RETOUR     (Pg.Haut) page précédente', fg: COLOURS.CYAN }] },
+    { row: 14, col: 2, segments: [{ text: 'ENVOI      (Entrée)  valider le code', fg: COLOURS.GREEN }] },
+    { row: 16, col: 2, segments: [{ text: 'Toutes les touches : appuyez sur GUIDE.', fg: COLOURS.WHITE }] },
+    {
+      row: 20,
+      col: 2,
+      segments: [
+        { text: ' SOMMAIRE ', fg: COLOURS.BLACK, bg: COLOURS.YELLOW },
+        { text: ' pour revoir l annuaire.', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+      ],
+    },
+    {
+      row: 22,
+      col: 2,
+      segments: [
+        { text: 'Code service : ', fg: COLOURS.YELLOW },
+        { text: '............', fg: COLOURS.CYAN },
+        { text: ' + ', fg: COLOURS.WHITE },
+        { text: ' ENVOI ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
+      ],
+    },
+  ],
+};
+
 export const SOMMAIRE_PAGES: readonly PageSource[] = [
   SOMMAIRE_ACCUEIL_PAGE,
   SOMMAIRE_SUITE_PAGE,
   SOMMAIRE_GUIDE_PAGE,
   SOMMAIRE_GUIDE_HUD_PAGE,
   SOMMAIRE_ERREUR_PAGE,
+  SOMMAIRE_TOUCHE_PAGE,
 ];

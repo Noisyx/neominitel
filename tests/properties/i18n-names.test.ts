@@ -183,4 +183,24 @@ describe('i18n names: English service codes and key names', () => {
     // The English page ids still map to the French ones.
     expect(basePageId('sommaire/guide@en')).toBe('sommaire/guide');
   });
+
+  it('a key name typed as a service code shows the key help page, in either language; other unknown codes keep the error page', () => {
+    const typed = (lang: Lang | undefined, text: string): ServiceOutput | undefined => {
+      const start = connectRouter(lang).state;
+      const typedState = stepRouterChar(start, text).state;
+      return stepRouterKey(typedState, 'Envoi').state?.lastOutput;
+    };
+    for (const lang of [undefined, 'fr', 'en'] as const) {
+      const suffix = lang === 'en' ? '@en' : '';
+      for (const name of ['GUIDE', 'guide', 'SUITE', 'Retour', 'ENVOI', 'NEXT', 'back', 'Send', '3615 GUIDE']) {
+        const out = typed(lang, name);
+        expect(out?.pageId, `${lang} ${name}`).toBe(`sommaire/touche${suffix}`);
+        // The page keeps the code field, so the visitor can type a real code right away.
+        expect(out?.input, `${lang} ${name}`).toBeDefined();
+      }
+      expect(typed(lang, 'xyz')?.pageId).toBe(`sommaire/erreur${suffix}`);
+      // Service codes still open their service, MENU and SOMMAIRE included.
+      expect(stepRouterKey(stepRouterChar(connectRouter(lang).state, 'MATHS').state, 'Envoi').state?.activeServiceId).toBe('MATHS');
+    }
+  });
 });
