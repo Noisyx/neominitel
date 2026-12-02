@@ -2,6 +2,7 @@ import { COLOURS, type PageSource } from '../../../src/videotex';
 import {
   SOMMAIRE_ACCUEIL_PAGE,
   SOMMAIRE_ERREUR_PAGE,
+  SOMMAIRE_GUIDE_HUD_PAGE,
   SOMMAIRE_GUIDE_PAGE,
   SOMMAIRE_SUITE_PAGE,
 } from '../sommaire';
@@ -125,12 +126,51 @@ export const SOMMAIRE_GUIDE_PAGE_EN: PageSource = {
     { row: 17, col: 2, segments: [{ text: 'GUIDE       (Alt+G)    Open this help', fg: COLOURS.MAGENTA }] },
     { row: 19, col: 2, segments: [{ text: 'CONNECT/END (End)      Hang up the line', fg: COLOURS.RED }] },
     {
+      row: 21,
+      col: 2,
+      segments: [
+        { text: ' NEXT ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
+        { text: ' read the under-the-hood HUD', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+      ],
+    },
+    {
       row: 22,
       col: 2,
       segments: [
         { text: 'Press ', fg: COLOURS.WHITE },
         { text: ' MENU ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
         { text: ' to go back.', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+      ],
+    },
+  ],
+};
+
+export const SOMMAIRE_GUIDE_HUD_PAGE_EN: PageSource = {
+  id: `${SOMMAIRE_GUIDE_HUD_PAGE.id}@en`,
+  status: '3615 MENU - HUD GUIDE     UNDER THE HOOD',
+  rows: [
+    { row: 1, col: 1, segments: [{ text: ' READING THE HUD: UNDER THE HOOD'.padEnd(40), fg: COLOURS.WHITE, bg: COLOURS.BLUE }] },
+    { row: 3, col: 2, segments: [{ text: 'SPECTROGRAM: the two tones', fg: COLOURS.CYAN }] },
+    { row: 4, col: 2, segments: [{ text: '1300 Hz = bit 1, 2100 Hz = bit 0.', fg: COLOURS.WHITE }] },
+    { row: 6, col: 2, segments: [{ text: 'DISCRIMINATOR: measured frequency', fg: COLOURS.YELLOW }] },
+    { row: 7, col: 2, segments: [{ text: 'Below the THRESHOLD (1700 Hz) = 1,', fg: COLOURS.WHITE }] },
+    { row: 8, col: 2, segments: [{ text: 'otherwise 0.', fg: COLOURS.WHITE }] },
+    { row: 10, col: 2, segments: [{ text: 'EYE: opening between the two tones.', fg: COLOURS.GREEN }] },
+    { row: 11, col: 2, segments: [{ text: 'Closed = noise, uncertain bits.', fg: COLOURS.WHITE }] },
+    { row: 13, col: 2, segments: [{ text: 'PARITY: a 1-bit error is caught.', fg: COLOURS.MAGENTA }] },
+    { row: 14, col: 2, segments: [{ text: 'FRAMING: start or stop misplaced.', fg: COLOURS.WHITE }] },
+    { row: 16, col: 2, segments: [{ text: 'VOTE: REPEAT combines the copies', fg: COLOURS.CYAN }] },
+    { row: 17, col: 2, segments: [{ text: 'to repair the wrong cells.', fg: COLOURS.WHITE }] },
+    { row: 19, col: 2, segments: [{ text: 'AUTO TUNING: moves the threshold', fg: COLOURS.YELLOW }] },
+    { row: 20, col: 2, segments: [{ text: 'when the line shifts frequencies.', fg: COLOURS.WHITE }] },
+    {
+      row: 22,
+      col: 2,
+      segments: [
+        { text: ' BACK ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
+        { text: ' keys  ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+        { text: ' MENU ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
+        { text: ' menu', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
       ],
     },
   ],
@@ -166,5 +206,6 @@ export const SOMMAIRE_PAGES_EN: readonly PageSource[] = [
   SOMMAIRE_ACCUEIL_PAGE_EN,
   SOMMAIRE_SUITE_PAGE_EN,
   SOMMAIRE_GUIDE_PAGE_EN,
+  SOMMAIRE_GUIDE_HUD_PAGE_EN,
   SOMMAIRE_ERREUR_PAGE_EN,
 ];
