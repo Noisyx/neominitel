@@ -110,7 +110,7 @@ export const SOMMAIRE_ACCUEIL_PAGE: PageSource = {
       ],
     },
     {
-      row: 19,
+      row: 20,
       col: 2,
       segments: [
         { text: ' GUIDE ', fg: COLOURS.BLACK, bg: COLOURS.WHITE },
