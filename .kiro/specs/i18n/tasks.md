@@ -6,7 +6,7 @@
   - [x] 1.3 Steering: `tech.md` language rule.
   - _Requirements: 1.1-1.4, 3.1_
 - [x] 2. English pages `[MVP]`
-  - [x] 2.1 3615 SOMMAIRE (4 pages).
+  - [x] 2.1 3615 SOMMAIRE (6 pages: accueil, histoire, guide, guide-hud, erreur, touche; same 6 ids with `@en`).
   - [x] 2.2 3615 MATHS (6 course pages, menu, FSK, bench, vote, guide).
   - [x] 2.3 3615 FANTOME (welcome, guide, 5 stories, final; built pages; English level titles and hints).
   - [x] 2.4 3615 LIBRE, GALERIE, DEFI (static and built pages, `KEY : ` key line, decoy page).

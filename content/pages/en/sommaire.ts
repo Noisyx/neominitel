@@ -129,7 +129,7 @@ export const SOMMAIRE_GUIDE_PAGE_EN: PageSource = {
     { row: 7, col: 2, segments: [{ text: 'BACK        (PgUp)     Previous page', fg: COLOURS.WHITE }] },
     { row: 9, col: 2, segments: [{ text: 'MENU        (Home)     Service home', fg: COLOURS.CYAN }] },
     { row: 11, col: 2, segments: [{ text: 'REPEAT      (Alt+R)    Send page again', fg: COLOURS.GREEN }] },
-    { row: 13, col: 2, segments: [{ text: 'DELETE      (Bksp)     Delete 1 letter', fg: COLOURS.WHITE }] },
+    { row: 13, col: 2, segments: [{ text: 'DELETE      (Backspace) Erase 1 letter', fg: COLOURS.WHITE }] },
     { row: 15, col: 2, segments: [{ text: 'CANCEL      (Esc)      Clear the input', fg: COLOURS.WHITE }] },
     { row: 17, col: 2, segments: [{ text: 'GUIDE       (Alt+G)    Open this help', fg: COLOURS.MAGENTA }] },
     { row: 19, col: 2, segments: [{ text: 'CONNECT/END (End)      Hang up the line', fg: COLOURS.RED }] },

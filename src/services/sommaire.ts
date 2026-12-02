@@ -20,7 +20,11 @@ export type SommairePageKey = 'accueil' | 'histoire' | 'guide' | 'guide-hud' | '
  */
 const TYPED_KEY_NAMES: ReadonlySet<string> = new Set([
   'ENVOI', 'SUITE', 'RETOUR', 'REPETITION', 'GUIDE', 'CORRECTION', 'ANNULATION', 'CONNEXION', 'FIN',
-  'CONNEXIONFIN', 'SEND', 'NEXT', 'BACK', 'REPEAT', 'DELETE', 'CANCEL', 'CONNECT', 'END', 'CONNECTEND',
+  'CONNEXIONFIN',
+  // 12-character form of CONNEXION/FIN: the input field holds 12 characters, so the visitor can
+  // type at most CONNEXION/FI (spaces and slashes are stripped before the lookup).
+  'CONNEXIONFI',
+  'SEND', 'NEXT', 'BACK', 'REPEAT', 'DELETE', 'CANCEL', 'CONNECT', 'END', 'CONNECTEND',
 ]);
 
 /** True when `text` is the name of a function key rather than a service code. */
@@ -130,6 +134,8 @@ export const sommaireService: Service<SommaireState> = {
       }
 
       case 'Envoi': {
+        // Help pages have no input field: nothing to send.
+        if (state.page === 'guide' || state.page === 'guide-hud') return [state, null];
         // Known service codes are routed by `router.ts`; reaching here means unknown/empty code.
         // A typed key name (GUIDE, SUITE...) gets a page that says to press the key instead.
         const page: SommairePageKey = isTypedKeyName(input.text) ? 'touche' : 'erreur';
