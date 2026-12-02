@@ -23,6 +23,19 @@ export function availableCrtHeight(m: {
 
 /** Room left under the measured budget so a rounded device pixel cannot open a scrollbar. */
 const CRT_FIT_SLACK_PX = 2;
+/** Keep the terminal controls legible when their wrapping consumes the remaining viewport. */
+export const CRT_MIN_HEIGHT_PX = 200;
+
+/** Maximum CRT height that leaves the terminal frame and its bottom padding in view. */
+export function fittedCrtHeight(m: {
+  windowHeight: number;
+  frameTop: number;
+  frameHeight: number;
+  crtHeight: number;
+  bottomPadding: number;
+}): number {
+  return Math.max(CRT_MIN_HEIGHT_PX, availableCrtHeight(m) - CRT_FIT_SLACK_PX);
+}
 
 /**
  * Keeps CRT_MAX_HEIGHT_VAR up to date on the shell: the controls under the screen change with
@@ -52,7 +65,7 @@ function useFitCrtToWindow(shellRef: RefObject<HTMLElement>): void {
       // browser chrome is open; sizing to the taller layout viewport is what scrolled there.
       const layoutHeight = document.documentElement.clientHeight || window.innerHeight;
       const visualHeight = window.visualViewport?.height ?? layoutHeight;
-      return availableCrtHeight({
+      return fittedCrtHeight({
         windowHeight: Math.min(layoutHeight, visualHeight),
         frameTop: Math.max(0, frame.getBoundingClientRect().top),
         frameHeight: frame.getBoundingClientRect().height,
@@ -67,7 +80,7 @@ function useFitCrtToWindow(shellRef: RefObject<HTMLElement>): void {
       if (!allowGrow && last >= 0 && next > last) return;
       if (Math.abs(next - last) < 1) return;
       last = next;
-      shell.style.setProperty(CRT_MAX_HEIGHT_VAR, `${Math.max(0, next - CRT_FIT_SLACK_PX)}px`);
+      shell.style.setProperty(CRT_MAX_HEIGHT_VAR, `${next}px`);
     };
 
     // allowGrow is true for a real viewport or DOM change. The resize that follows our own
