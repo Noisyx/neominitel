@@ -21,7 +21,7 @@ Tags: `[MVP]` is needed for the demo, `[STRETCH]` only if time allows. Depends o
 
 - [x] 4. Router, services and content `[MVP]`
   - [x] 4.1 `Service` interface, router, local echo, *Répétition* handling.
-  - [x] 4.2 3615 SOMMAIRE pages and code entry; error page for unknown codes.
+  - [x] 4.2 3615 SOMMAIRE pages and code entry; error page for unknown codes. Six pages: `accueil`, `histoire`, `guide`, `guide-hud`, `erreur`, `touche`. Help is two pages: Guide -> `guide`, Suite -> `guide-hud`, Retour -> `guide`, then the page the visitor came from; Envoi on a help page sends nothing. A typed function-key name (including the 12-character `CONNEXION/FI`) shows `touche` with the code field kept. Home layout: one row each for GALERIE and DEFI and the row `Touches : GUIDE aide SUITE histoire`. Pages write `Echap` for `Échap` (the encoder cannot write a capital É).
   - [x] 4.3 Content lint (property A6).
   - [x] 4.4 Property tests A1, A2.
   - _Requirements: 5.1-5.5_

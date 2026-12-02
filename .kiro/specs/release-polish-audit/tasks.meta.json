@@ -1,0 +1,546 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration test for D1 (Envoi on a help page)": {
+      "status": "passed",
+      "failingExample": "Counterexample [lang=undefined, page=\"guide\", typed=\"\"] (seed 1817727904): sommaireService.handle on 'guide' with Envoi returns output pageId 'sommaire/erreur' instead of null",
+      "lastRunTimestamp": 1796212978740
+    },
+    "2. Write bug condition exploration test for D2 (`CONNEXION/FI`)": {
+      "status": "failed",
+      "failingExample": "Counterexample: [\"connexionfi\", undefined]: expected 'sommaire/erreur' to be 'sommaire/touche'; isTypedKeyName('CONNEXION/FI') is false (expected false to be true)",
+      "lastRunTimestamp": 1796213074811
+    },
+    "3. Write bug condition exploration test for D3 (shortcut spelling)": {
+      "status": "passed",
+      "failingExample": "RP6 fails with 3 mismatches: fr sommaire/guide row 5 SUITE writes (PageBas), keycap Pg.Bas; fr sommaire/guide row 7 RETOUR writes (PageHaut), keycap Pg.Haut; en sommaire/guide@en row 13 DELETE writes (Bksp), keycap Backspace",
+      "lastRunTimestamp": 1796213226285
+    },
+    "5.9 Verify bug condition exploration tests now pass": {
+      "status": "passed",
+      "lastRunTimestamp": 1796216588487
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration test for D1 (Envoi on a help page)": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212835530
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212869826
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212993684
+      }
+    ],
+    "2. Write bug condition exploration test for D2 (`CONNEXION/FI`)": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212835634
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796213001831
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796213097329
+      }
+    ],
+    "3. Write bug condition exploration test for D3 (shortcut spelling)": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212835782
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796213104576
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796213241540
+      }
+    ],
+    "4.1 Service codes: every name and alias, French and English, any case, with and without `3615`, opens its service (reference A2 and I7 in a comment, do not duplicate them)": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212835861
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796213275340
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796213844603
+      }
+    ],
+    "4.2 MENU and SOMMAIRE open `sommaire/accueil` (`@en` in English) and are not key names": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212835946
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796213852647
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796213963920
+      }
+    ],
+    "4.3 Unknown codes (`xyz`, `L2`, empty, `3615`) give `sommaire/erreur` on `accueil`, `histoire`, `erreur` and `touche`": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212836045
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796213979597
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796214084964
+      }
+    ],
+    "4.4 Key names (`GUIDE`, `SUITE`, `NEXT`, `3615 GUIDE`, `Guidé`, any case) give `sommaire/touche` with the field kept": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212836122
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796214092273
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796214174373
+      }
+    ],
+    "4.5 Help walk Guide, Suite, Retour, Retour, in French and English, including after an `erreur` and a `touche` detour; Suite on `guide-hud` sends nothing (the `RP2` flow test without the Envoi step)": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212836199
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796214189945
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796214307287
+      }
+    ],
+    "4.6 Retour from the root page of MATHS, FANTOME, LIBRE, GALERIE and DEFI returns to SOMMAIRE; Sommaire opens `accueil`; Connexion/Fin disconnects": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212836278
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796214322681
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796214598447
+      }
+    ],
+    "4.7 Répétition resends the last page byte for byte after each step of the help walk, and joins the vote of its own `pageId`": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212836350
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796214614772
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796214691454
+      }
+    ],
+    "4.8 French pages other than `sommaire/guide` keep their bytes; English pages keep the id `<french id>@en`, the input field position (row 22, col 16, maxLength 12) and plain ASCII": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212836425
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796214699161
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796214924327
+      }
+    ],
+    "5.1 Fix D1: Envoi on a help page": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212836537
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796214931845
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796215023040
+      }
+    ],
+    "5.2 Fix D2: accept `CONNEXIONFI`": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212836643
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796215038112
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796215130695
+      }
+    ],
+    "5.3 Fix D3: French guide shortcuts": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212836717
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796215137775
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796215272878
+      }
+    ],
+    "5.4 Fix D3: English guide shortcut": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212836787
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796215292540
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796215450059
+      }
+    ],
+    "5.5 Content lint after the D3 edits": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212836861
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796215463859
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796215559617
+      }
+    ],
+    "5.6 Compare page bytes before and after": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212836939
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796215566849
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796215649307
+      }
+    ],
+    "5.7 D4: update the specs in the same change set as the code": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212837010
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796215656977
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796215718885
+      }
+    ],
+    "5.8.1 `RP2 help flow Guide, Suite, Retour, Retour` in `tests/properties/neominitel-app.test.ts`, for `fr` and `en`: page ids `guide`, `guide-hud`, `guide`, `accueil` (and `histoire` when started from Suite); Suite on `guide-hud` sends nothing; Envoi on each help page sends nothing; the sequence works after an `erreur` and a `touche` detour; `@en` suffix on every English id": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212837082
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796215736670
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796215828670
+      }
+    ],
+    "5.8.2 `RP3 language switch on guide-hud`: call `setRouterLang` with the other language on `guide-hud`; Répétition resends the page already on screen (same bytes); Retour builds `guide` in the new language": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212837160
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796215836245
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796215942695
+      }
+    ],
+    "5.8.3 Complete `RP4 isTypedKeyName edge cases` in `tests/properties/i18n-names.test.ts`: empty, spaces only, `3615`, `3615 ` give false; `Guidé`, `guide` give true; `CONNEXION/F` is not a key name; a 12-character string never throws; fast-check collision property: for any string of at most 12 characters, `isTypedKeyName(t)` implies no service code matches (`resolveServiceCode(t)` undefined, both languages, MENU and SOMMAIRE excluded on purpose)": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212837234
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796215951459
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796216037789
+      }
+    ],
+    "5.8.4 `RP5 guide-hud figures equal CHANNELS.forward`: decode `sommaire/guide-hud` and `sommaire/guide-hud@en` (`decodeBytes`, `rowToText`), extract the `Hz` figures, assert the set equals `markHz`, `spaceHz`, `thresholdHz` of `CHANNELS.forward` (imported through `src/modem/index.ts`). Do the same for `sommaire/histoire` against `markHz` and `spaceHz`": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212837304
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796216045953
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796216144807
+      }
+    ],
+    "5.8.5 Check the test names and modes: each new test starts with its `RPn` id, uses the existing `isSlowTestsEnabled` helper to grow in slow mode, and keeps the same names in both modes": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212837376
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796216152602
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796216384360
+      }
+    ],
+    "5.9 Verify bug condition exploration tests now pass": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212837454
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796216398723
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796216604710
+      }
+    ],
+    "5.10 Verify preservation tests still pass": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212837531
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796216611950
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796216679708
+      }
+    ],
+    "6.1 Automated checks, in this order, from the project root": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212837602
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796216687693
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796217527244
+      }
+    ],
+    "6.2 Manual browser scenarios (French and English)": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212837752
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796217535065
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796220248767
+      }
+    ],
+    "6.3 Non-regression checks": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212837825
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796220256497
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796220322144
+      }
+    ],
+    "6.4 Final report to the user": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796212837897
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796220329293
+      },
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796220368994
+      }
+    ],
+    "4. Write preservation property tests (BEFORE implementing the fix)": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796214924517
+      }
+    ],
+    "5.8 D5: remaining tests": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796216384519
+      }
+    ],
+    "5. Fix D1, D2, D3, update the specs (D4) and add the remaining tests (D5)": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796216679840
+      }
+    ],
+    "6. Checkpoint - final verification": [
+      {
+        "executionId": "cc372feb-4e73-42ca-a5ff-8a759f9fe148",
+        "chatSessionId": "sess_24ea0c65-392a-429b-9092-8805e87545bd",
+        "timestamp": 1796220369089
+      }
+    ]
+  }
+}
