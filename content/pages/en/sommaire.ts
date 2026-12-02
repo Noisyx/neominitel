@@ -26,43 +26,49 @@ export const SOMMAIRE_ACCUEIL_PAGE_EN: PageSource = {
   rows: [
     { row: 2, col: 18, segments: [{ text: ' NEOMINITEL DIRECTORY  ', fg: COLOURS.BLACK, bg: COLOURS.YELLOW }] },
     { row: 3, col: 18, segments: [{ text: ' Videotex over sound   ', fg: COLOURS.WHITE, bg: COLOURS.BLUE }] },
-    { row: 5, col: 1, segments: [{ text: '========================================', fg: COLOURS.BLUE }] },
-    { row: 7, col: 2, segments: [{ text: 'Teletel services open on this line:', fg: COLOURS.WHITE }] },
+    { row: 4, col: 1, segments: [{ text: '========================================', fg: COLOURS.BLUE }] },
+    { row: 5, col: 2, segments: [{ text: 'Teletel services open on this line:', fg: COLOURS.WHITE }] },
     {
-      row: 9,
+      row: 7,
       col: 2,
       segments: [
         { text: ' MATHS   ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
         { text: ' FSK modem, noise and curves', fg: COLOURS.CYAN, bg: COLOURS.BLACK },
       ],
     },
-    { row: 10, col: 11, segments: [{ text: 'Live bit error rate bench', fg: COLOURS.WHITE }] },
+    { row: 8, col: 11, segments: [{ text: 'Live bit error rate bench', fg: COLOURS.WHITE }] },
     {
-      row: 12,
+      row: 10,
       col: 2,
       segments: [
         { text: ' GHOST   ', fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
         { text: ' Five haunted V.23 calls', fg: COLOURS.MAGENTA, bg: COLOURS.BLACK },
       ],
     },
-    { row: 13, col: 11, segments: [{ text: 'Decode the network ghosts', fg: COLOURS.WHITE }] },
+    { row: 11, col: 11, segments: [{ text: 'Decode the network ghosts', fg: COLOURS.WHITE }] },
     {
-      row: 15,
+      row: 13,
       col: 2,
       segments: [
         { text: ' STUDIO  ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
         { text: ' Mosaic page studio', fg: COLOURS.GREEN, bg: COLOURS.BLACK },
       ],
     },
-    { row: 16, col: 11, segments: [{ text: 'Draw a page, send it as sound', fg: COLOURS.WHITE }] },
+    { row: 14, col: 11, segments: [{ text: 'Draw a page, send it as sound', fg: COLOURS.WHITE }] },
+    {
+      row: 16,
+      col: 2,
+      segments: [
+        { text: ' GALLERY ', fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
+        { text: ' Pages shared by a friend', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+      ],
+    },
     {
       row: 18,
       col: 2,
       segments: [
-        { text: ' GALLERY ', fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
-        { text: ' ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
-        { text: ' DARE ', fg: COLOURS.WHITE, bg: COLOURS.RED },
-        { text: ' shared pages and dares', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+        { text: ' DARE    ', fg: COLOURS.WHITE, bg: COLOURS.RED },
+        { text: ' Haunted page, find the word', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
       ],
     },
     {
