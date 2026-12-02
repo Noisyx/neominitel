@@ -332,12 +332,59 @@ export const SOMMAIRE_GUIDE_PAGE: PageSource = {
       ],
     },
     {
+      row: 21,
+      col: 2,
+      segments: [
+        { text: ' SUITE ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
+        { text: ' lire le HUD sous le capot', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+      ],
+    },
+    {
       row: 22,
       col: 2,
       segments: [
         { text: 'Appuyez sur ', fg: COLOURS.WHITE },
         { text: ' SOMMAIRE ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
         { text: ' pour revenir.', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+      ],
+    },
+  ],
+};
+
+// Help page of the "Sous le capot" HUD: what each panel shows and why. The theory itself is in the
+// 3615 MATHS course; this page only maps the panels to their meaning. Frequencies are prose here;
+// the values come from CHANNELS.forward (src/modem/v23.ts).
+export const SOMMAIRE_GUIDE_HUD_PAGE: PageSource = {
+  id: 'sommaire/guide-hud',
+  status: '3615 SOMMAIRE - GUIDE HUD  SOUS LE CAPOT',
+  rows: [
+    {
+      row: 1,
+      col: 1,
+      segments: [
+        { text: ' LIRE LE HUD : SOUS LE CAPOT'.padEnd(40), fg: COLOURS.WHITE, bg: COLOURS.BLUE },
+      ],
+    },
+    { row: 3, col: 2, segments: [{ text: 'SPECTROGRAMME : les deux tons', fg: COLOURS.CYAN }] },
+    { row: 4, col: 2, segments: [{ text: '1300 Hz = bit 1, 2100 Hz = bit 0.', fg: COLOURS.WHITE }] },
+    { row: 6, col: 2, segments: [{ text: 'DISCRIMINATEUR : fréquence mesurée', fg: COLOURS.YELLOW }] },
+    { row: 7, col: 2, segments: [{ text: 'Sous le SEUIL (1700 Hz) = 1, sinon 0.', fg: COLOURS.WHITE }] },
+    { row: 9, col: 2, segments: [{ text: 'OEIL : ouverture entre les deux tons.', fg: COLOURS.GREEN }] },
+    { row: 10, col: 2, segments: [{ text: 'Fermé = bruit, bits incertains.', fg: COLOURS.WHITE }] },
+    { row: 12, col: 2, segments: [{ text: 'PARITE : une erreur sur 1 bit se voit.', fg: COLOURS.MAGENTA }] },
+    { row: 13, col: 2, segments: [{ text: 'CADRAGE : start ou stop mal placé.', fg: COLOURS.WHITE }] },
+    { row: 15, col: 2, segments: [{ text: 'VOTE : REPETITION combine les copies', fg: COLOURS.CYAN }] },
+    { row: 16, col: 2, segments: [{ text: 'pour réparer les cases fausses.', fg: COLOURS.WHITE }] },
+    { row: 18, col: 2, segments: [{ text: 'ACCORD AUTO : recale le seuil quand', fg: COLOURS.YELLOW }] },
+    { row: 19, col: 2, segments: [{ text: 'la ligne décale les fréquences.', fg: COLOURS.WHITE }] },
+    {
+      row: 21,
+      col: 2,
+      segments: [
+        { text: ' RETOUR ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
+        { text: ' touches  ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+        { text: ' SOMMAIRE ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
+        { text: ' menu', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
       ],
     },
   ],
@@ -442,5 +489,6 @@ export const SOMMAIRE_PAGES: readonly PageSource[] = [
   SOMMAIRE_ACCUEIL_PAGE,
   SOMMAIRE_SUITE_PAGE,
   SOMMAIRE_GUIDE_PAGE,
+  SOMMAIRE_GUIDE_HUD_PAGE,
   SOMMAIRE_ERREUR_PAGE,
 ];

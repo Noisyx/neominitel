@@ -1,6 +1,7 @@
 import {
   SOMMAIRE_ACCUEIL_PAGE,
   SOMMAIRE_ERREUR_PAGE,
+  SOMMAIRE_GUIDE_HUD_PAGE,
   SOMMAIRE_GUIDE_PAGE,
   SOMMAIRE_INPUT_FIELD,
   SOMMAIRE_SUITE_PAGE,
@@ -9,7 +10,7 @@ import { encodePage, type PageSource } from '../videotex';
 import { localizePage } from './localize';
 import type { InputFieldSpec, Lang, Service, ServiceInput, ServiceOutput } from './types';
 
-export type SommairePageKey = 'accueil' | 'histoire' | 'guide' | 'erreur';
+export type SommairePageKey = 'accueil' | 'histoire' | 'guide' | 'guide-hud' | 'erreur';
 
 export interface SommaireState {
   readonly page: SommairePageKey;
@@ -35,6 +36,8 @@ function outputForKey(key: SommairePageKey, lang?: Lang): ServiceOutput {
       return makeOutput(SOMMAIRE_SUITE_PAGE, lang, SOMMAIRE_INPUT_FIELD);
     case 'guide':
       return makeOutput(SOMMAIRE_GUIDE_PAGE, lang);
+    case 'guide-hud':
+      return makeOutput(SOMMAIRE_GUIDE_HUD_PAGE, lang);
     case 'erreur':
       return makeOutput(SOMMAIRE_ERREUR_PAGE, lang, SOMMAIRE_INPUT_FIELD);
   }
@@ -68,6 +71,12 @@ export const sommaireService: Service<SommaireState> = {
       }
 
       case 'Suite': {
+        // The key guide has a second page, the HUD guide; it is the last page of the help.
+        if (state.page === 'guide-hud') return [state, null];
+        if (state.page === 'guide') {
+          const next: SommaireState = { page: 'guide-hud', previousPage: state.previousPage };
+          return [next, outputForKey('guide-hud', input.lang)];
+        }
         const target: SommairePageKey =
           state.page === 'accueil' ? 'histoire' : 'accueil';
         const next: SommaireState = {
@@ -78,6 +87,10 @@ export const sommaireService: Service<SommaireState> = {
       }
 
       case 'Retour': {
+        if (state.page === 'guide-hud') {
+          const next: SommaireState = { page: 'guide', previousPage: state.previousPage };
+          return [next, outputForKey('guide', input.lang)];
+        }
         if (state.page === 'guide') {
           const next: SommaireState = {
             page: state.previousPage,
