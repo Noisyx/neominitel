@@ -287,14 +287,14 @@ export const SOMMAIRE_GUIDE_PAGE: PageSource = {
       row: 5,
       col: 2,
       segments: [
-        { text: 'SUITE      (PageBas)  Page suivante', fg: COLOURS.WHITE },
+        { text: 'SUITE      (Pg.Bas)   Page suivante', fg: COLOURS.WHITE },
       ],
     },
     {
       row: 7,
       col: 2,
       segments: [
-        { text: 'RETOUR     (PageHaut) Page précédente', fg: COLOURS.WHITE },
+        { text: 'RETOUR     (Pg.Haut)  Page précédente', fg: COLOURS.WHITE },
       ],
     },
     {

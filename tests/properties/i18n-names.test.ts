@@ -20,6 +20,8 @@ import {
   type ServiceOutput,
 } from '../../src/services';
 import { buildChallenge } from '../../src/services/defi';
+import { isTypedKeyName } from '../../src/services/sommaire';
+import { isSlowTestsEnabled } from '../helpers/arbitraries';
 import { createBlankDraft, draftToPageSource } from '../../src/services/libre-editor';
 import { routerForChallenge, routerForSharedPayload } from '../../src/ui/shared-entry';
 import { decodeBytes, encodePage, rowToText, SCREEN_ROWS, type FunctionKey } from '../../src/videotex';
@@ -201,6 +203,119 @@ describe('i18n names: English service codes and key names', () => {
       expect(typed(lang, 'xyz')?.pageId).toBe(`sommaire/erreur${suffix}`);
       // Service codes still open their service, MENU and SOMMAIRE included.
       expect(stepRouterKey(stepRouterChar(connectRouter(lang).state, 'MATHS').state, 'Envoi').state?.activeServiceId).toBe('MATHS');
+    }
+  });
+});
+
+describe('release-polish-audit: typed key names', () => {
+  const runs = (fast: number, slow: number): number => (isSlowTestsEnabled() ? slow : fast);
+
+  const caseArb = (s: string): fc.Arbitrary<string> =>
+    fc.array(fc.boolean(), { minLength: s.length, maxLength: s.length }).map((flags) =>
+      Array.from(s).map((ch, i) => (flags[i] ? ch.toUpperCase() : ch.toLowerCase())).join(''),
+    );
+
+  // Texts whose normal form is CONNEXIONFI (separators and case vary). Without the 3615 prefix they
+  // fit the 12-character code field (CONNEXION + separator + FI = 11 or 12 characters).
+  const fieldTextArb: fc.Arbitrary<string> = fc
+    .tuple(caseArb('CONNEXION'), fc.constantFrom('', '/', ' '), caseArb('FI'))
+    .map(([a, sep, b]) => `${a}${sep}${b}`);
+
+  it('RP4 isTypedKeyName edge cases: the 12-character form CONNEXION/FI is a key name (D2)', () => {
+    // **Validates: Requirements 2.2**
+    expect(isTypedKeyName('CONNEXION/FI')).toBe(true);
+    expect(isTypedKeyName('connexion fi')).toBe(true);
+    expect(isTypedKeyName('3615 CONNEXION/FI')).toBe(true);
+
+    fc.assert(
+      fc.property(fieldTextArb, fc.constantFrom('', '3615 ', ' 3615'), (text, prefix) => {
+        expect(isTypedKeyName(`${prefix}${text}`), `${prefix}${text}`).toBe(true);
+      }),
+      { numRuns: runs(100, 400), seed: 2026_1214 },
+    );
+  });
+
+  it('RP4 Envoi on accueil with CONNEXION/FI shows the key page, in either language (D2)', () => {
+    // **Validates: Requirements 2.2**
+    fc.assert(
+      fc.property(fieldTextArb, fc.constantFrom<Lang | undefined>(undefined, 'fr', 'en'), (text, lang) => {
+        expect(text.length).toBeLessThanOrEqual(12);
+        const typedState = stepRouterChar(connectRouter(lang).state, text).state;
+        const out = stepRouterKey(typedState, 'Envoi').state?.lastOutput;
+        expect(out?.pageId, `${lang} ${text}`).toBe(`sommaire/touche${lang === 'en' ? '@en' : ''}`);
+      }),
+      { numRuns: runs(100, 400), seed: 2026_1215 },
+    );
+  });
+
+  it('RP4 isTypedKeyName edge cases: empty, spaces only and the bare 3615 prefix are not key names', () => {
+    // **Validates: Requirements 2.2**
+    for (const text of ['', ' ', '    ', '\t', '3615', '3615 ', ' 3615', '3615 3615']) {
+      expect(isTypedKeyName(text), JSON.stringify(text)).toBe(false);
+    }
+  });
+
+  it('RP4 isTypedKeyName edge cases: Guidé and guide are key names, CONNEXION/F is not', () => {
+    // **Validates: Requirements 2.2**
+    for (const text of ['Guidé', 'guide', 'GUIDE', '3615 guidé', 'Répétition', 'connexion/fin']) {
+      expect(isTypedKeyName(text), text).toBe(true);
+    }
+    expect(isTypedKeyName('CONNEXION/F')).toBe(false);
+    expect(isTypedKeyName('CONNEXION/FIN')).toBe(true);
+  });
+
+  it('RP4 isTypedKeyName edge cases: a string of 12 characters never throws', () => {
+    // **Validates: Requirements 2.2**
+    fc.assert(
+      fc.property(fc.string({ minLength: 12, maxLength: 12 }), (text) => {
+        expect(text).toHaveLength(12);
+        expect(typeof isTypedKeyName(text)).toBe('boolean');
+      }),
+      { numRuns: runs(100, 1000), seed: 2026_1216 },
+    );
+    fc.assert(
+      fc.property(fc.string({ minLength: 12, maxLength: 12, unit: 'binary' }), (text) => {
+        expect(typeof isTypedKeyName(text)).toBe('boolean');
+      }),
+      { numRuns: runs(50, 500), seed: 2026_1217 },
+    );
+  });
+
+  it('RP4 isTypedKeyName collision: a key name never resolves to a service code', () => {
+    // **Validates: Requirements 2.2**
+    const names = [
+      'ENVOI', 'SUITE', 'RETOUR', 'REPETITION', 'GUIDE', 'CORRECTION', 'ANNULATION', 'CONNEXION', 'FIN',
+      'CONNEXION/FIN', 'CONNEXION/FI', 'SEND', 'NEXT', 'BACK', 'REPEAT', 'DELETE', 'CANCEL', 'CONNECT',
+      'END', 'CONNECT/END',
+      // service names and aliases, to probe the boundary from the other side
+      ...ALL_SERVICE_IDS,
+      ...Object.keys(ENGLISH_SERVICE_ALIASES),
+      'MENU', 'SOMMAIRE',
+    ];
+    const biasedArb: fc.Arbitrary<string> = fc.oneof(
+      { weight: 3, arbitrary: fc.constantFrom(...names).chain((n) => caseArb(n)) },
+      {
+        weight: 2,
+        arbitrary: fc
+          .tuple(fc.constantFrom('', '3615', '3615 ', ' 3615 '), fc.constantFrom(...names), fc.constantFrom('', ' ', '/'))
+          .map(([p, n, s]) => `${p}${n}${s}`),
+      },
+      { weight: 1, arbitrary: fc.string({ maxLength: 12 }) },
+    );
+
+    fc.assert(
+      fc.property(biasedArb, (text) => {
+        if (isTypedKeyName(text)) {
+          expect(resolveServiceCode(text), JSON.stringify(text)).toBeNull();
+        }
+      }),
+      { numRuns: runs(300, 3000), seed: 2026_1218 },
+    );
+
+    // Every accepted key name, on its own, is a real key name and not a service.
+    for (const n of names.slice(0, 20)) {
+      expect(isTypedKeyName(n), n).toBe(true);
+      expect(resolveServiceCode(n), n).toBeNull();
     }
   });
 });

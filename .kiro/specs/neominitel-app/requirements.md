@@ -54,9 +54,9 @@
 **User Story:** As a user, I want to type a 3615 code and browse its pages, so that I relive the service experience.
 
 #### Acceptance Criteria
-1. 3615 SOMMAIRE SHALL list the available services; typing a code (MATHS, FANTOME, LIBRE) and *Envoi* SHALL open it. An unknown code SHALL show an error page.
+1. 3615 SOMMAIRE SHALL list the available services; typing a code (MATHS, FANTOME, LIBRE) and *Envoi* SHALL open it. An unknown code SHALL show an error page. A typed function-key name (GUIDE, SUITE, and the 12-character form CONNEXION/FI of CONNEXION/FIN, in any case, with or without accents) SHALL NOT show the error page: it SHALL show a "press the key instead" page (`sommaire/touche`) that keeps the code field. THE home page SHALL list one row each for GALERIE and DEFI and a row `Touches : GUIDE aide SUITE histoire` (row 20) naming the two keys. Page shortcut labels SHALL use the keycap spelling, with one accepted difference: pages write `Echap` for the keycap `Échap`, because the Videotex encoder cannot write a capital É (only lowercase accents are in the G2 set).
 2. FROM any page of any service, *Sommaire* SHALL return to the service's main page, and *Connexion/Fin* SHALL end the session and show the start screen.
-3. *Suite* and *Retour* SHALL move through multi-page content; *Guide* SHALL show the service's help page.
+3. *Suite* and *Retour* SHALL move through multi-page content; *Guide* SHALL show the service's help page. On SOMMAIRE the help has two pages: *Guide* opens the key guide, *Suite* goes to the HUD guide (`sommaire/guide-hud`), *Retour* goes back to the key guide and then to the page the visitor came from. *Envoi* on a help page SHALL do nothing, because those pages have no input field.
 4. *Répétition* SHALL resend the current page. EACH repetition SHALL be added to the vote of that page (Requirement 7).
 5. EVERY service SHALL be a pure state machine `(state, input) → (state, bytes)` in `src/services/`, with page texts in `content/pages/`.
 
