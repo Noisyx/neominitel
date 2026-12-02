@@ -25,11 +25,16 @@ import {
   ALL_SERVICE_IDS,
   connectRouter,
   getServiceById,
+  isTypedKeyName,
   lintPages,
   MAX_PAIRWISE_PAGE_SIMILARITY,
   overlayInputFieldOnScreen,
+  serviceCode,
+  setRouterLang,
+  sommaireService,
   stepRouterChar,
   stepRouterKey,
+  type Lang,
   type RouterState,
   type ServiceId,
   type ServiceInput,
@@ -58,6 +63,7 @@ import {
   type AudioContextConstructor,
 } from '../../src/audio/playback';
 import {
+  CHANNELS,
   modulate,
   WAV_ERROR_REASONS,
   writeWav,
@@ -101,6 +107,10 @@ import {
   mathsService,
 } from '../../src/services/maths';
 import { MATHS_COURS_PAGES } from '../../content/pages/maths';
+import { SOMMAIRE_INPUT_FIELD, SOMMAIRE_PAGES } from '../../content/pages/sommaire';
+import { EN_PAGES } from '../../content/pages/en';
+import { basePageId, EN_ID_SUFFIX, hasEnglishPage } from '../../src/services';
+import { SOMMAIRE_PAGES_EN } from '../../content/pages/en/sommaire';
 import { blocksToG1Code, decodeBytes, imageToMosaic } from '../../src/videotex';
 import { applyImageCells, createBlankDraft, decodeShareFragment, draftToPageSource, encodeDraft, encodeShareFragment, setBackground, setBlock, setTextLines } from '../../src/services/libre-editor';
 import { LibreEditor } from '../../src/ui/screens/LibreEditor';
@@ -2347,5 +2357,620 @@ describe('neominitel-app Task 17: backward keyboard (keys at 75 baud)', () => {
     const s2 = uiReducer(s1, { type: 'BACK_KEYS_FAILED', message: 'micro refusé' });
     expect(s2.backKeys).toBe(false);
     expect(s2.notice).toBe('micro refusé');
+  });
+});
+
+describe('release-polish-audit: SOMMAIRE help flow', () => {
+  const runs = (fast: number, slow: number): number => (isSlowTestsEnabled() ? slow : fast);
+
+  /** Router on `guide` (Guide) or `guide-hud` (Guide, Suite), reached through the router. */
+  function helpPageRouter(lang: Lang | undefined, page: 'guide' | 'guide-hud'): RouterState {
+    let router = connectRouter(lang).state;
+    router = stepRouterKey(router, 'Guide').state as RouterState;
+    if (page === 'guide-hud') router = stepRouterKey(router, 'Suite').state as RouterState;
+    return router;
+  }
+
+  it('RP1 Envoi on a help page sends nothing', () => {
+    // **Validates: Requirements 1.1, 2.1**
+    fc.assert(
+      fc.property(
+        fc.constantFrom<Lang | undefined>(undefined, 'fr', 'en'),
+        fc.constantFrom<'guide' | 'guide-hud'>('guide', 'guide-hud'),
+        fc.string({ maxLength: 12 }),
+        (lang, page, typed) => {
+          const router = helpPageRouter(lang, page);
+          const shown = router.lastOutput.pageId;
+          expect(shown).toBe(`sommaire/${page}${lang === 'en' ? '@en' : ''}`);
+
+          // Typed text goes nowhere: help pages have no input field.
+          const typedRouter = stepRouterChar(router, typed).state;
+
+          // Service level: handle returns [state, null].
+          const state = typedRouter.serviceState as Parameters<typeof sommaireService.handle>[0];
+          const [next, out] = sommaireService.handle(state, {
+            kind: 'key',
+            key: 'Envoi',
+            text: typed,
+            ...(lang ? { lang } : {}),
+          });
+          expect(out).toBeNull();
+          expect(next).toEqual(state);
+
+          // Router level: nothing transmitted, page on screen unchanged.
+          const res = stepRouterKey(typedRouter, 'Envoi');
+          expect(res.effect.kind).toBe('none');
+          expect(res.state?.lastOutput.pageId).toBe(shown);
+        },
+      ),
+      { numRuns: runs(30, 300) },
+    );
+
+    // Edge: Envoi with an empty field on accueil is still the error page (preserved behaviour).
+    const accueil = connectRouter().state;
+    expect(stepRouterKey(accueil, 'Envoi').state?.lastOutput.pageId).toBe('sommaire/erreur');
+  });
+
+  it('RP2 help flow Guide, Suite, Retour, Retour', () => {
+    // **Validates: Requirements 2.5, 3.3**
+    // Combined flow with Envoi pressed on every help page. The walk without Envoi is RP7.5 and
+    // Envoi alone is RP1; this one checks that Envoi in the middle of the walk does not disturb it.
+    // The last Retour lands on the remembered page: accueil (from accueil, erreur, touche) or
+    // histoire (from histoire, started with Suite).
+    const press = (s: RouterState, k: Parameters<typeof stepRouterKey>[1]) => stepRouterKey(s, k);
+    const sendTyped = (lang: Lang | undefined, text: string, from?: RouterState): RouterState => {
+      const typed = stepRouterChar(from ?? connectRouter(lang).state, text).state as RouterState;
+      return press(typed, 'Envoi').state as RouterState;
+    };
+    type Start = { name: string; reach: (lang: Lang | undefined) => RouterState; end: 'accueil' | 'histoire' };
+    const starts: readonly Start[] = [
+      { name: 'accueil', reach: (lang) => connectRouter(lang).state, end: 'accueil' },
+      { name: 'histoire', reach: (lang) => press(connectRouter(lang).state, 'Suite').state as RouterState, end: 'histoire' },
+      { name: 'erreur', reach: (lang) => sendTyped(lang, 'qqq'), end: 'accueil' },
+      { name: 'touche', reach: (lang) => sendTyped(lang, 'GUIDE'), end: 'accueil' },
+    ];
+
+    const runFlow = (lang: Lang | undefined, start: Start, typed: string): void => {
+      const sfx = lang === 'en' ? '@en' : '';
+      const id = (p: string): string => `sommaire/${p}${sfx}`;
+      const label = `${lang ?? 'default'} ${start.name}`;
+      // Envoi on a help page: nothing sent, same page, same state.
+      const envoi = (s: RouterState, page: string): void => {
+        const typedState = stepRouterChar(s, typed).state as RouterState;
+        const r = press(typedState, 'Envoi');
+        expect(r.effect.kind, `${label} Envoi on ${page}`).toBe('none');
+        expect(r.state?.lastOutput.pageId, `${label} Envoi on ${page}`).toBe(id(page));
+      };
+
+      const guide = press(start.reach(lang), 'Guide');
+      expect(guide.state!.lastOutput.pageId, `${label} Guide`).toBe(id('guide'));
+      envoi(guide.state!, 'guide');
+
+      const hud = press(guide.state!, 'Suite');
+      expect(hud.state!.lastOutput.pageId, `${label} Suite`).toBe(id('guide-hud'));
+      envoi(hud.state!, 'guide-hud');
+
+      const again = press(hud.state!, 'Suite');
+      expect(again.effect.kind, `${label} Suite on guide-hud`).toBe('none');
+      expect(again.state!.lastOutput.pageId, `${label} Suite on guide-hud`).toBe(id('guide-hud'));
+
+      const back1 = press(again.state!, 'Retour');
+      expect(back1.state!.lastOutput.pageId, `${label} Retour 1`).toBe(id('guide'));
+      envoi(back1.state!, 'guide');
+
+      const back2 = press(back1.state!, 'Retour');
+      expect(back2.state!.lastOutput.pageId, `${label} Retour 2`).toBe(id(start.end));
+      expect(back2.effect.kind, `${label} Retour 2 effect`).toBe('transmit');
+      expect(back2.state!.activeServiceId, label).toBe('SOMMAIRE');
+    };
+
+    fc.assert(
+      fc.property(
+        fc.constantFrom<Lang | undefined>(undefined, 'fr', 'en'),
+        fc.constantFrom(...starts),
+        fc.string({ maxLength: 12 }),
+        (lang, start, typed) => runFlow(lang, start, typed),
+      ),
+      { numRuns: runs(30, 300) },
+    );
+    // Deterministic pass: every language and start with no typed text.
+    for (const lang of [undefined, 'fr', 'en'] as const) for (const start of starts) runFlow(lang, start, '');
+  });
+
+  it('RP3 language switch on guide-hud', () => {
+    // **Validates: Requirements 2.5**
+    // Switching language on guide-hud does not redraw the page: Répétition resends the page already
+    // on screen byte for byte; the next page (Retour) is built in the new language.
+    const cases: readonly { from: Lang | undefined; to: Lang }[] = [
+      { from: 'fr', to: 'en' },
+      { from: 'en', to: 'fr' },
+      { from: undefined, to: 'en' },
+    ];
+    for (const { from, to } of cases) {
+      const label = `${from ?? 'default'} -> ${to}`;
+      const fromSfx = from === 'en' ? '@en' : '';
+      const toSfx = to === 'en' ? '@en' : '';
+      const hud = helpPageRouter(from, 'guide-hud');
+      expect(hud.lastOutput.pageId, label).toBe(`sommaire/guide-hud${fromSfx}`);
+      const bytesBefore = hud.lastOutput.bytes.slice();
+
+      const switched = setRouterLang(hud, to);
+      expect(switched.lang, label).toBe(to);
+      expect(switched.lastOutput.pageId, `${label} page unchanged`).toBe(`sommaire/guide-hud${fromSfx}`);
+
+      // Répétition: same page already on screen, same bytes, in the old language.
+      const rep = stepRouterKey(switched, 'Repetition');
+      expect(rep.effect.kind, `${label} Répétition`).toBe('transmit');
+      if (rep.effect.kind !== 'transmit') throw new Error('unreachable');
+      expect(rep.effect.isRepetition, label).toBe(true);
+      expect(rep.effect.output.pageId, `${label} Répétition pageId`).toBe(`sommaire/guide-hud${fromSfx}`);
+      expect(Array.from(rep.effect.output.bytes), `${label} Répétition bytes`).toEqual(Array.from(bytesBefore));
+
+      // Retour: guide built in the new language.
+      const back = stepRouterKey(rep.state as RouterState, 'Retour');
+      expect(back.effect.kind, `${label} Retour`).toBe('transmit');
+      expect(back.state?.lastOutput.pageId, `${label} Retour`).toBe(`sommaire/guide${toSfx}`);
+      expect(back.state?.lang, label).toBe(to);
+    }
+  });
+
+  it('RP5 guide-hud figures equal CHANNELS.forward', () => {
+    // **Validates: Requirements 2.5**
+    // Only the figures written with `Hz` are compared. The baud rate is written `bauds` (fr) or
+    // `baud` (en) in histoire and is not part of this check.
+    const { markHz, spaceHz, thresholdHz } = CHANNELS.forward;
+    const hzFigures = (bytes: Uint8Array): number[] => {
+      const screen = decodeBytes(bytes);
+      const text: string[] = [];
+      for (let r = 0; r < SCREEN_ROWS; r++) text.push(rowToText(screen, r));
+      const found = new Set<number>();
+      for (const m of text.join('\n').matchAll(/(\d+(?:[.,]\d+)?)\s*Hz\b/g)) {
+        found.add(Number(m[1].replace(',', '.')));
+      }
+      return [...found].sort((a, b) => a - b);
+    };
+    const expectedHud = [markHz, spaceHz, thresholdHz].sort((a, b) => a - b);
+    const expectedHistoire = [markHz, spaceHz].sort((a, b) => a - b);
+
+    for (const lang of ['fr', 'en'] as const) {
+      const sfx = lang === 'en' ? '@en' : '';
+      const hud = helpPageRouter(lang, 'guide-hud').lastOutput;
+      expect(hud.pageId).toBe(`sommaire/guide-hud${sfx}`);
+      expect(hzFigures(hud.bytes), `${lang} guide-hud`).toEqual(expectedHud);
+
+      const histoire = stepRouterKey(connectRouter(lang).state, 'Suite').state!.lastOutput;
+      expect(histoire.pageId).toBe(`sommaire/histoire${sfx}`);
+      expect(hzFigures(histoire.bytes), `${lang} histoire`).toEqual(expectedHistoire);
+    }
+  });
+
+  // RP6 (D3). The French keycap spellings come from MINITEL_KEY_DESCRIPTORS (exported). The English
+  // ones are a literal copy of the `shortcut` fields of `KEY_EN` in src/ui/terminal/FunctionKeys.tsx
+  // (Role A's folder, constant not exported). Decision of tasks.md 5.5: keep this literal table and
+  // do not export KEY_EN, so there is no change under src/ui.
+  const KEYCAP_SHORTCUT_EN: Readonly<Record<string, string>> = {
+    Sommaire: 'Home',
+    Annulation: 'Esc',
+    Retour: 'PgUp',
+    Repetition: 'Alt+R',
+    Guide: 'Alt+G',
+    Correction: 'Backspace',
+    Suite: 'PgDn',
+    ConnexionFin: 'End',
+    Envoi: 'Enter',
+  };
+  // The one accepted difference (design.md D3): pages cannot write the capital accent of `Échap`
+  // because it is not in the Videotex G2 set, so they write `Echap`.
+  const ACCEPTED_PAGE_SPELLING: Readonly<Record<string, string>> = { Échap: 'Echap' };
+  // Name written at the start of a shortcut row, per language, and the key it designates.
+  const SHORTCUT_ROW_KEY: Readonly<Record<string, string>> = {
+    ENVOI: 'Envoi', SUITE: 'Suite', RETOUR: 'Retour', SOMMAIRE: 'Sommaire', REPETITION: 'Repetition',
+    CORRECTION: 'Correction', ANNULATION: 'Annulation', GUIDE: 'Guide', 'CONNEX/FIN': 'ConnexionFin',
+    SEND: 'Envoi', NEXT: 'Suite', BACK: 'Retour', MENU: 'Sommaire', REPEAT: 'Repetition',
+    DELETE: 'Correction', CANCEL: 'Annulation', 'CONNECT/END': 'ConnexionFin',
+  };
+
+  it('RP6 shortcut labels equal the keycaps', () => {
+    // **Validates: Requirements 1.3, 2.3**
+    const frKeycap: Record<string, string> = {};
+    for (const d of MINITEL_KEY_DESCRIPTORS) {
+      frKeycap[d.key] = ACCEPTED_PAGE_SPELLING[d.shortcut] ?? d.shortcut;
+    }
+    const enKeycap: Record<string, string> = { ...KEYCAP_SHORTCUT_EN };
+
+    const mismatches: string[] = [];
+    let checked = 0;
+    const lists: Array<[string, readonly PageSource[], Record<string, string>]> = [
+      ['fr', SOMMAIRE_PAGES, frKeycap],
+      ['en', SOMMAIRE_PAGES_EN, enKeycap],
+    ];
+    for (const [lang, pages, keycaps] of lists) {
+      for (const page of pages) {
+        for (const row of page.rows) {
+          const text = row.segments.map((s) => s.text).join('');
+          const m = /^([A-Z/]+)\s+\(([^)]+)\)/.exec(text);
+          if (!m) continue;
+          const key = SHORTCUT_ROW_KEY[m[1]];
+          if (key === undefined) continue;
+          checked += 1;
+          if (m[2] !== keycaps[key]) {
+            mismatches.push(`${lang} ${page.id} row ${row.row}: ${m[1]} writes (${m[2]}), keycap is ${keycaps[key]}`);
+          }
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(20);
+    expect(mismatches).toEqual([]);
+  });
+});
+
+// RP7 preservation (release-polish-audit, tasks.md 4): behaviour outside D1-D3 is unchanged. These
+// tests pass on the unfixed code and must still pass after the fix (tasks 5.9 / 5.10). Sub-tasks
+// 4.2 to 4.8 add their `it` blocks inside this describe.
+describe('RP7 preservation', () => {
+  const runs = (fast: number, slow: number): number => (isSlowTestsEnabled() ? slow : fast);
+
+  /** Types `text` in the home field and presses Envoi on a fresh router. */
+  function typeAndSend(lang: Lang | undefined, text: string): RouterState {
+    const router = connectRouter(lang).state;
+    const typed = stepRouterChar(router, text).state as RouterState;
+    return stepRouterKey(typed, 'Envoi').state as RouterState;
+  }
+
+  it('RP7.1 service codes: every name and alias, French and English, any case, with and without 3615, opens its service', () => {
+    // **Validates: Requirements 3.1**
+    // The code tables themselves are checked by A2 (navigation) and I7 (service names); the names
+    // here are read from `ALL_SERVICE_IDS` and `serviceCode`, never copied.
+    const targets = ALL_SERVICE_IDS.filter((id) => id !== 'SOMMAIRE'); // MENU / SOMMAIRE: see RP7.2
+    const namesOf = (id: ServiceId): string[] => [serviceCode(id), serviceCode(id, 'en')];
+    const caseVariants = (s: string): string[] => [s, s.toLowerCase(), s[0] + s.slice(1).toLowerCase()];
+    const prefixes = ['', '3615 ', '3615'];
+
+    const expectOpens = (lang: Lang | undefined, id: ServiceId, text: string): void => {
+      const after = typeAndSend(lang, text);
+      expect(after.activeServiceId, `${lang ?? 'default'} "${text}"`).toBe(id);
+      expect(after.lastOutput.pageId.startsWith('sommaire/'), `${lang ?? 'default'} "${text}"`).toBe(false);
+    };
+
+    // Exhaustive pass: every service x name x case x prefix x language.
+    for (const lang of [undefined, 'fr', 'en'] as const) {
+      for (const id of targets) {
+        for (const name of namesOf(id)) {
+          for (const variant of caseVariants(name)) {
+            for (const prefix of prefixes) {
+              const text = prefix + variant;
+              if (text.length <= 12) expectOpens(lang, id, text);
+            }
+          }
+        }
+      }
+    }
+
+    // The accented French spelling still resolves.
+    expectOpens(undefined, 'FANTOME', 'fantôme');
+    expectOpens('fr', 'FANTOME', '3615 fantôme'); // capital Ô is not typeable (no capital accents in G2)
+
+    // Property: random per-character case and spacing never change the target.
+    const arbTarget = fc
+      .tuple(fc.constantFrom(...targets), fc.boolean())
+      .chain(([id, useEn]) => {
+        const name = serviceCode(id, useEn ? 'en' : undefined);
+        return fc
+          .array(fc.boolean(), { minLength: name.length, maxLength: name.length })
+          .map((flags) => ({
+            id,
+            variant: [...name].map((c, i) => (flags[i] ? c.toUpperCase() : c.toLowerCase())).join(''),
+          }));
+      });
+    fc.assert(
+      fc.property(
+        fc.constantFrom<Lang | undefined>(undefined, 'fr', 'en'),
+        arbTarget,
+        fc.constantFrom(...prefixes),
+        (lang, { id, variant }, prefix) => {
+          const text = prefix + variant;
+          if (text.length > 12) return;
+          expectOpens(lang, id, text);
+        },
+      ),
+      { numRuns: runs(40, 400) },
+    );
+  });
+
+  it('RP7.2 MENU and SOMMAIRE open sommaire/accueil (@en in English) and are not key names', () => {
+    // **Validates: Requirements 3.1**
+    // Names are read from `serviceCode('SOMMAIRE', ...)`: SOMMAIRE in French, MENU in English.
+    const names = [serviceCode('SOMMAIRE'), serviceCode('SOMMAIRE', 'en'), 'MENU', 'SOMMAIRE'];
+    const caseVariants = (s: string): string[] => [s, s.toLowerCase(), s[0] + s.slice(1).toLowerCase()];
+    const prefixes = ['', '3615 ', '3615'];
+
+    for (const lang of [undefined, 'fr', 'en'] as const) {
+      const expectedId = lang === 'en' ? 'sommaire/accueil@en' : 'sommaire/accueil';
+      for (const name of names) {
+        for (const variant of caseVariants(name)) {
+          for (const prefix of prefixes) {
+            const text = prefix + variant;
+            if (text.length > 12) continue;
+            const label = `${lang ?? 'default'} "${text}"`;
+            const after = typeAndSend(lang, text);
+            expect(after.activeServiceId, label).toBe('SOMMAIRE');
+            expect(after.lastOutput.pageId, label).toBe(expectedId);
+            expect(isTypedKeyName(text), label).toBe(false);
+          }
+        }
+      }
+    }
+  });
+
+  it('RP7.3 unknown codes (xyz, L2, empty, 3615) give sommaire/erreur on accueil, histoire, erreur and touche', () => {
+    // **Validates: Requirements 3.1**
+    const unknownCodes = ['xyz', 'L2', '', '3615'];
+
+    // Starting pages, each reached through the router (never built by hand).
+    const starts: ReadonlyArray<{ name: string; reach: (lang: Lang | undefined) => RouterState }> = [
+      { name: 'accueil', reach: (lang) => connectRouter(lang).state },
+      {
+        name: 'histoire',
+        reach: (lang) => stepRouterKey(connectRouter(lang).state, 'Suite').state as RouterState,
+      },
+      { name: 'erreur', reach: (lang) => typeAndSend(lang, 'qqq') },
+      { name: 'touche', reach: (lang) => typeAndSend(lang, 'GUIDE') },
+    ];
+
+    for (const lang of [undefined, 'fr', 'en'] as const) {
+      const suffix = lang === 'en' ? '@en' : '';
+      for (const start of starts) {
+        // Sanity: the starting page is the intended one.
+        expect(start.reach(lang).lastOutput.pageId, `${lang ?? 'default'} start ${start.name}`).toBe(
+          `sommaire/${start.name}${suffix}`,
+        );
+        for (const code of unknownCodes) {
+          const label = `${lang ?? 'default'} ${start.name} + "${code}"`;
+          const typed = stepRouterChar(start.reach(lang), code).state as RouterState;
+          const after = stepRouterKey(typed, 'Envoi').state as RouterState;
+          expect(after.activeServiceId, label).toBe('SOMMAIRE');
+          expect(after.lastOutput.pageId, label).toBe(`sommaire/erreur${suffix}`);
+        }
+      }
+    }
+  });
+
+  it('RP7.4 key names (GUIDE, SUITE, NEXT, 3615 GUIDE, Guidé, any case) give sommaire/touche with the field kept', () => {
+    // **Validates: Requirements 3.1**
+    // CONNEXION/FI is the D2 bug and is covered by RP4, not here.
+    const spellings = ['GUIDE', 'guide', 'Guide', 'SUITE', 'suite', 'NEXT', 'next', 'Next', '3615 GUIDE', '3615guide', 'Guidé', 'guidé'];
+
+    for (const lang of [undefined, 'fr', 'en'] as const) {
+      const suffix = lang === 'en' ? '@en' : '';
+      for (const text of spellings) {
+        const label = `${lang ?? 'default'} "${text}"`;
+        expect(isTypedKeyName(text), label).toBe(true);
+        const after = typeAndSend(lang, text);
+        expect(after.activeServiceId, label).toBe('SOMMAIRE');
+        expect(after.lastOutput.pageId, label).toBe(`sommaire/touche${suffix}`);
+        expect(after.lastOutput.input, label).toBeDefined();
+      }
+    }
+
+    // Random per-character case on the plain names (accent-free, so every character is typeable).
+    const names = ['GUIDE', 'SUITE', 'NEXT'];
+    fc.assert(
+      fc.property(
+        fc.constantFrom<Lang | undefined>(undefined, 'fr', 'en'),
+        fc.constantFrom(...names),
+        fc.constantFrom('', '3615 ', '3615'),
+        fc.array(fc.boolean(), { minLength: 5, maxLength: 5 }),
+        (lang, name, prefix, flags) => {
+          const variant = [...name].map((c, i) => (flags[i] ? c.toUpperCase() : c.toLowerCase())).join('');
+          const text = prefix + variant;
+          const after = typeAndSend(lang, text);
+          const suffix = lang === 'en' ? '@en' : '';
+          expect(after.activeServiceId, text).toBe('SOMMAIRE');
+          expect(after.lastOutput.pageId, text).toBe(`sommaire/touche${suffix}`);
+          expect(after.lastOutput.input, text).toBeDefined();
+        },
+      ),
+      { numRuns: runs(40, 300) },
+    );
+  });
+
+  it('RP7.5 Help walk Guide, Suite, Retour, Retour, French and English, also after an erreur and a touche detour; Suite on guide-hud sends nothing', () => {
+    // **Validates: Requirements 3.1**
+    // This is the RP2 flow without the Envoi step: Envoi on a help page is D1 and is not pressed here.
+    // Current previousPage logic (sommaire.ts): Guide from accueil/histoire remembers that page; Guide
+    // from erreur/touche keeps the stored previousPage (the page the user was on before the detour).
+    // The last Retour (guide -> previousPage) therefore lands on that remembered page.
+    const key = (s: RouterState, k: Parameters<typeof stepRouterKey>[1]) => stepRouterKey(s, k);
+
+    const starts: ReadonlyArray<{
+      name: string;
+      reach: (lang: Lang | undefined) => RouterState;
+      expectedEnd: 'accueil' | 'histoire';
+    }> = [
+      { name: 'accueil', reach: (lang) => connectRouter(lang).state, expectedEnd: 'accueil' },
+      {
+        name: 'histoire',
+        reach: (lang) => key(connectRouter(lang).state, 'Suite').state as RouterState,
+        expectedEnd: 'histoire',
+      },
+      { name: 'erreur', reach: (lang) => typeAndSend(lang, 'qqq'), expectedEnd: 'accueil' },
+      { name: 'touche', reach: (lang) => typeAndSend(lang, 'GUIDE'), expectedEnd: 'accueil' },
+      {
+        // erreur reached from histoire keeps previousPage = histoire.
+        name: 'erreur (from histoire)',
+        reach: (lang) => {
+          const h = key(connectRouter(lang).state, 'Suite').state as RouterState;
+          const typed = stepRouterChar(h, 'qqq').state as RouterState;
+          return key(typed, 'Envoi').state as RouterState;
+        },
+        expectedEnd: 'histoire',
+      },
+    ];
+
+    for (const lang of [undefined, 'fr', 'en'] as const) {
+      const suffix = lang === 'en' ? '@en' : '';
+      for (const start of starts) {
+        const label = `${lang ?? 'default'} ${start.name}`;
+        const id = (page: string): string => `sommaire/${page}${suffix}`;
+
+        const guide = key(start.reach(lang), 'Guide');
+        expect(guide.state!.lastOutput.pageId, `${label} Guide`).toBe(id('guide'));
+        expect(guide.effect.kind, `${label} Guide effect`).toBe('transmit');
+
+        const hud = key(guide.state!, 'Suite');
+        expect(hud.state!.lastOutput.pageId, `${label} Suite`).toBe(id('guide-hud'));
+        expect(hud.effect.kind, `${label} Suite effect`).toBe('transmit');
+
+        // Suite on the last help page sends nothing and changes nothing.
+        const again = key(hud.state!, 'Suite');
+        expect(again.effect.kind, `${label} Suite on guide-hud`).toBe('none');
+        expect(again.state!.lastOutput.pageId, `${label} Suite on guide-hud`).toBe(id('guide-hud'));
+        expect(again.state!.serviceState, `${label} Suite on guide-hud state`).toEqual(hud.state!.serviceState);
+
+        const back1 = key(again.state!, 'Retour');
+        expect(back1.state!.lastOutput.pageId, `${label} Retour 1`).toBe(id('guide'));
+        expect(back1.effect.kind, `${label} Retour 1 effect`).toBe('transmit');
+
+        const back2 = key(back1.state!, 'Retour');
+        expect(back2.state!.lastOutput.pageId, `${label} Retour 2`).toBe(id(start.expectedEnd));
+        expect(back2.effect.kind, `${label} Retour 2 effect`).toBe('transmit');
+        expect(back2.state!.activeServiceId, label).toBe('SOMMAIRE');
+      }
+    }
+  });
+
+  it('RP7.6 Retour from a service root returns to SOMMAIRE; Sommaire opens accueil; Connexion/Fin disconnects', () => {
+    // **Validates: Requirements 3.1**
+    // Actual behaviour (router.ts step 6): the service returns null on Retour at its root page and the
+    // router falls back to `sommaireService.init(lang)`. Roots are reached through the router with the
+    // service code, never built by hand. Router state is a fresh `connectRouter`, so every service is
+    // on its root page.
+    const roots = ALL_SERVICE_IDS.filter((id) => id !== 'SOMMAIRE');
+    expect(roots).toEqual(expect.arrayContaining(['MATHS', 'FANTOME', 'LIBRE', 'GALERIE', 'DEFI']));
+
+    for (const lang of [undefined, 'fr', 'en'] as const) {
+      const accueilId = lang === 'en' ? 'sommaire/accueil@en' : 'sommaire/accueil';
+      const home = connectRouter(lang);
+      for (const id of roots) {
+        const label = `${lang ?? 'default'} ${id}`;
+        const open = typeAndSend(lang, serviceCode(id, lang === 'en' ? 'en' : undefined));
+        expect(open.activeServiceId, label).toBe(id);
+
+        // Retour: back on the SOMMAIRE home page, a page is transmitted, the field is empty.
+        const back = stepRouterKey(open, 'Retour');
+        expect(back.state, `${label} Retour`).not.toBeNull();
+        expect(back.state!.activeServiceId, `${label} Retour`).toBe('SOMMAIRE');
+        expect(back.state!.lastOutput.pageId, `${label} Retour`).toBe(accueilId);
+        expect(back.state!.lastOutput.bytes, `${label} Retour bytes`).toEqual(home.state.lastOutput.bytes);
+        expect(back.state!.inputBuffer, `${label} Retour`).toBe('');
+        expect(back.effect.kind, `${label} Retour effect`).toBe('transmit');
+
+        // The Sommaire key on another service's root is NOT asserted: those services handle it
+        // themselves and stay in their own service (e.g. MATHS answers with maths/accueil), so it does
+        // not leave for 3615 SOMMAIRE. Only 3615 SOMMAIRE's own Sommaire key is checked below.
+
+        // Connexion/Fin disconnects from the service root.
+        const end = stepRouterKey(open, 'ConnexionFin');
+        expect(end.state, `${label} ConnexionFin`).toBeNull();
+        expect(end.effect.kind, `${label} ConnexionFin`).toBe('disconnect');
+      }
+
+      // Sommaire from histoire opens accueil; Connexion/Fin disconnects from SOMMAIRE itself.
+      const histoire = stepRouterKey(home.state, 'Suite').state as RouterState;
+      const som = stepRouterKey(histoire, 'Sommaire');
+      expect(som.state!.lastOutput.pageId, `${lang ?? 'default'} Sommaire from histoire`).toBe(accueilId);
+      const end = stepRouterKey(home.state, 'ConnexionFin');
+      expect(end.state, `${lang ?? 'default'} ConnexionFin on SOMMAIRE`).toBeNull();
+      expect(end.effect.kind).toBe('disconnect');
+    }
+  });
+
+  it('RP7.7 Répétition resends the last page byte for byte after each step of the help walk, with the pageId on screen', () => {
+    // **Validates: Requirements 3.1**
+    // Same walk as RP7.5, without Envoi on help pages (D1). After each step, Répétition must give a
+    // transmit effect with isRepetition true, the same bytes and the same pageId as the page on
+    // screen. The vote groups receptions by pageId (see 'tracks characters/s ... per-pageId vote'),
+    // so an equal pageId is what makes the repeat join the vote of the page it repeats.
+    const key = (s: RouterState, k: Parameters<typeof stepRouterKey>[1]) => stepRouterKey(s, k);
+
+    for (const lang of [undefined, 'fr', 'en'] as const) {
+      const suffix = lang === 'en' ? '@en' : '';
+      const starts: ReadonlyArray<{ name: string; router: RouterState }> = [
+        { name: 'accueil', router: connectRouter(lang).state },
+        { name: 'histoire', router: key(connectRouter(lang).state, 'Suite').state as RouterState },
+        { name: 'erreur', router: typeAndSend(lang, 'qqq') },
+        { name: 'touche', router: typeAndSend(lang, 'GUIDE') },
+      ];
+      for (const start of starts) {
+        const label = `${lang ?? 'default'} ${start.name}`;
+        let cur = start.router;
+        let lastBytes: Uint8Array = cur.lastOutput.bytes.slice();
+        const check = (step: string, expectedPageId: string | null): void => {
+          const rep = key(cur, 'Repetition');
+          expect(rep.effect.kind, `${label} ${step} Répétition`).toBe('transmit');
+          if (rep.effect.kind !== 'transmit') return;
+          expect(rep.effect.isRepetition, `${label} ${step} isRepetition`).toBe(true);
+          expect(Array.from(rep.effect.output.bytes), `${label} ${step} bytes`).toEqual(Array.from(lastBytes));
+          expect(rep.effect.output.pageId, `${label} ${step} pageId`).toBe(cur.lastOutput.pageId);
+          if (expectedPageId !== null) expect(rep.effect.output.pageId, `${label} ${step}`).toBe(expectedPageId);
+        };
+        const advance = (k: Parameters<typeof stepRouterKey>[1]): void => {
+          const r = key(cur, k);
+          expect(r.effect.kind, `${label} ${k}`).toBe('transmit');
+          if (r.effect.kind === 'transmit') lastBytes = r.effect.output.bytes.slice();
+          cur = r.state as RouterState;
+        };
+
+        check('start', null);
+        advance('Guide');
+        check('Guide', `sommaire/guide${suffix}`);
+        advance('Suite');
+        check('Suite', `sommaire/guide-hud${suffix}`);
+        advance('Retour');
+        check('Retour 1', `sommaire/guide${suffix}`);
+        advance('Retour');
+        check('Retour 2', null);
+      }
+    }
+  });
+
+  it('RP7.8 English pages keep the id <french id>@en, the home input field (row 22, col 16, maxLength 12) and plain ASCII', () => {
+    // **Validates: Requirements 3.5**
+    // Page bytes of the French pages other than sommaire/guide (and of the English pages) are NOT
+    // pinned here. The reference is a SHA-256 baseline of `encodePage` bytes for 55 pages, saved
+    // outside the repository (%LOCALAPPDATA%\Temp\neominitel-page-hashes-baseline.json) before the
+    // fixes. It is compared once, by hand, in task 5.6 with a one-off script run outside the test
+    // suite (`npx.cmd tsx <temp>\compare-page-hashes.mts`), so no committed test depends on a temp
+    // file. Completeness of the English set and mosaic equality: I2. ASCII and A6 lint: I3.
+    // Here: the id rule, the field position and a direct ASCII check on the pages actually served.
+    expect(SOMMAIRE_INPUT_FIELD).toEqual({ row: 22, col: 16, maxLength: 12 });
+
+    for (const p of EN_PAGES) {
+      expect(p.id.endsWith(EN_ID_SUFFIX), p.id).toBe(true);
+      expect(hasEnglishPage(basePageId(p.id)), `${p.id} has a French twin`).toBe(true);
+      expect(p.id, p.id).toBe(`${basePageId(p.id)}${EN_ID_SUFFIX}`);
+      for (const r of p.rows) for (const s of r.segments) expect(/^[\x20-\x7e]*$/.test(s.text), `${p.id} row ${r.row}`).toBe(true);
+    }
+
+    // Pages of the home service that carry the field, in both languages: same position, @en id.
+    const homeKeys: ReadonlyArray<{ name: string; frId: string; reach: (lang: Lang) => RouterState }> = [
+      { name: 'accueil', frId: 'sommaire/accueil', reach: (l) => connectRouter(l).state },
+      { name: 'histoire', frId: 'sommaire/histoire', reach: (l) => stepRouterKey(connectRouter(l).state, 'Suite').state as RouterState },
+      { name: 'erreur', frId: 'sommaire/erreur', reach: (l) => typeAndSend(l, 'qqq') },
+      { name: 'touche', frId: 'sommaire/touche', reach: (l) => typeAndSend(l, 'GUIDE') },
+    ];
+    for (const { name, frId, reach } of homeKeys) {
+      const fr = reach('fr').lastOutput;
+      const en = reach('en').lastOutput;
+      expect(fr.pageId, `fr ${name}`).toBe(frId);
+      expect(en.pageId, `en ${name}`).toBe(`${frId}${EN_ID_SUFFIX}`);
+      expect(fr.input, `fr ${name} field`).toEqual(SOMMAIRE_INPUT_FIELD);
+      expect(en.input, `en ${name} field`).toEqual(SOMMAIRE_INPUT_FIELD);
+    }
+    // Help pages carry no field, in either language.
+    for (const lang of ['fr', 'en'] as const) {
+      const guide = stepRouterKey(connectRouter(lang).state, 'Guide').state as RouterState;
+      expect(guide.lastOutput.input, `${lang} guide`).toBeUndefined();
+    }
   });
 });
