@@ -45,6 +45,17 @@ Pour transmettre les pages Vidéotex par l'air entre le haut-parleur d'un télé
 - [ ] Sur l'ordinateur : réception complète sans décrochage d'horloge bit ; diagramme de l'œil ouvert dans le HUD.
 - [ ] Tester le bandeau d'aide après 10 s de silence : couper le son du téléphone pendant 10 s en mode `Écoute` → le conseil *« Aucune porteuse V.23 entendue depuis 10 s… »* apparaît puis disparaît dès la reprise d'émission.
 
+### Rendu responsive du terminal
+
+À vérifier dans Chrome, Firefox et Safari, en redimensionnant la fenêtre ou en faisant pivoter l'appareil. Pour chaque format, contrôler l'écran de veille, l'écran après **Connexion**, puis le terminal avec le HUD ouvert. La vitre et les commandes du terminal doivent rester dans la hauteur visible ; le HUD peut continuer sous le terminal et se consulter par défilement vertical.
+
+- [ ] Bureau large : **1440 × 900** — HUD ouvert puis replié.
+- [ ] Tablette paysage : **1024 × 600** — terminal et HUD côte à côte sans défilement de page ; le HUD défile dans son panneau et les commandes du menton restent accessibles dans le HUD.
+- [ ] Tablette portrait : **768 × 1024** — terminal puis panneau HUD empilés, sans débordement horizontal.
+- [ ] Téléphone portrait : **390 × 844** — commandes tactiles et écran après connexion.
+- [ ] Téléphone paysage : **844 × 390** — vérifier qu'aucune hauteur minimale fixe ne pousse le terminal sous l'écran.
+- [ ] Paysage très court : **844 × 320** — vérifier que la vitre se réduit et que la page ne saute pas lors de l'apparition des commandes.
+
 ---
 
 ## 4. Matrice des navigateurs (`tech.md`)

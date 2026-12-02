@@ -34,6 +34,7 @@
   --nm-font-sans: 'Inter', 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --nm-font-mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
   --nm-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --nm-crt-min-h: 200px;
 }
 
 *,
@@ -99,7 +100,7 @@ body {
   outline-offset: 2px;
 }
 
-/* Compact 48px top navigation bar */
+/* Compact desktop navigation; narrower screens tuck terminal controls into a settings panel. */
 .nm-topbar {
   display: flex;
   align-items: center;
@@ -150,6 +151,10 @@ body {
 .nm-toolbar > .nm-btn {
   flex: 0 0 auto;
   white-space: nowrap;
+}
+
+.nm-btn.nm-settings-btn {
+  display: none;
 }
 
 .nm-modebar {
@@ -388,8 +393,8 @@ body {
 /* Minitel 1 inspired hardware terminal: large & centered by default, generous side-by-side when lab opens */
 .nm-shell {
   position: relative;
-  /* Keep a readable CRT size on short displays; the page can scroll when the terminal needs room. */
-  width: min(100%, calc(max(var(--nm-crt-max-h, calc(100svh - 320px)), 500px) * 1.28 + 60px));
+  /* Size the shell from the fitted CRT so short viewports can shrink the whole terminal. */
+  width: min(100%, calc(max(var(--nm-crt-max-h, calc(100svh - 320px)), var(--nm-crt-min-h)) * 1.28 + 60px));
 }
 
 .nm-workspace[data-hud-open='false'] .nm-shell {
@@ -423,9 +428,9 @@ body {
 
 .nm-crt-viewport {
   position: relative;
-  /* Fit the viewport when possible, but preserve a readable 500px tube on short screens. */
-  width: min(100%, calc(max(var(--nm-crt-max-h, calc(100svh - 320px)), 500px) * 1.28));
-  max-height: max(var(--nm-crt-max-h, calc(100svh - 320px)), 500px);
+  /* Keep the 320:250 screen ratio while honoring the height measured for this viewport. */
+  width: min(100%, calc(max(var(--nm-crt-max-h, calc(100svh - 320px)), var(--nm-crt-min-h)) * 1.28));
+  max-height: max(var(--nm-crt-max-h, calc(100svh - 320px)), var(--nm-crt-min-h));
   margin: 0 auto;
   aspect-ratio: 320 / 250;
   background-color: var(--nm-crt-glass);
@@ -1544,11 +1549,55 @@ body {
 }
 
 @media (max-width: 1080px) {
-  .nm-workspace,
-  .nm-workspace[data-hud-open='false'] {
+  .nm-topbar {
+    position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 8px;
+    padding: 8px 10px;
+    overflow: visible;
+  }
+
+  .nm-brand {
+    min-width: 0;
+  }
+
+  .nm-modebar {
+    margin-left: 0;
+  }
+
+  .nm-btn.nm-settings-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .nm-toolbar {
+    display: none;
+  }
+
+  .nm-toolbar[data-open='true'] {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    width: max-content;
+    min-width: 220px;
+    max-width: calc(100vw - 24px);
+    padding: 8px;
+    background-color: var(--nm-surface);
+    border: 1px solid var(--nm-border);
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+
+  .nm-toolbar[data-open='true'] > .nm-btn {
+    justify-content: flex-start;
+    text-align: left;
   }
 
   .nm-side-column,
@@ -1562,6 +1611,15 @@ body {
   }
 }
 
+@media (max-width: 960px) {
+  .nm-workspace,
+  .nm-workspace[data-hud-open='false'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+}
+
 @media (max-width: 680px) {
   .nm-app {
     padding: 8px 12px 16px;
@@ -1570,6 +1628,20 @@ body {
 
   .nm-brand {
     align-items: center;
+  }
+
+  .nm-topbar > .nm-modebar {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .nm-topbar > .nm-modebar .nm-mode-btn {
+    min-width: 0;
+    padding-right: 4px;
+    padding-left: 4px;
   }
 
   .nm-toolbar > .nm-fullscreen-btn .nm-fullscreen-label {
@@ -1646,6 +1718,23 @@ body {
   }
 }
 
+/* In short landscape viewports, keep the bezel controls in the HUD instead of
+   letting the decorative chin push the terminal below the fold. */
+@media (orientation: landscape) and (max-height: 640px) {
+  .nm-app {
+    padding-bottom: 10px;
+  }
+
+  .nm-hud {
+    max-height: calc(100svh - 100px);
+    overflow-y: auto;
+  }
+
+  .nm-shell-chin {
+    display: none;
+  }
+}
+
 /* 3615 LIBRE editor (neominitel-app task 16) */
 .nm-libre {
   display: flex;
@@ -1677,7 +1766,8 @@ body {
 
 .nm-libre-canvas {
   width: 320px;
-  height: 288px;
+  height: auto;
+  aspect-ratio: 10 / 9;
   max-width: 100%;
   image-rendering: pixelated;
   border: 1px solid var(--nm-border-strong);
