@@ -5,6 +5,7 @@ import {
   SOMMAIRE_GUIDE_HUD_PAGE,
   SOMMAIRE_GUIDE_PAGE,
   SOMMAIRE_SUITE_PAGE,
+  SOMMAIRE_TOUCHE_PAGE,
 } from '../sommaire';
 
 /** Same input field position as the French page: "Service code : " is 15 characters like "Code service : ". */
@@ -209,10 +210,36 @@ export const SOMMAIRE_ERREUR_PAGE_EN: PageSource = {
   ],
 };
 
+export const SOMMAIRE_TOUCHE_PAGE_EN: PageSource = {
+  id: `${SOMMAIRE_TOUCHE_PAGE.id}@en`,
+  status: '3615 MENU - KEY                   HELP',
+  rows: [
+    { row: 1, col: 1, segments: [{ text: ' IT IS A KEY, NOT A CODE'.padEnd(40), fg: COLOURS.WHITE, bg: COLOURS.BLUE }] },
+    { row: 4, col: 2, segments: [{ text: 'You typed the name of a key.', fg: COLOURS.YELLOW }] },
+    { row: 5, col: 2, segments: [{ text: 'Press the key itself instead,', fg: COLOURS.WHITE }] },
+    { row: 6, col: 2, segments: [{ text: 'below the screen or on the keyboard:', fg: COLOURS.WHITE }] },
+    { row: 8, col: 2, segments: [{ text: 'GUIDE      (Alt+G)   how to use', fg: COLOURS.MAGENTA }] },
+    { row: 10, col: 2, segments: [{ text: 'NEXT       (PgDn)    next page', fg: COLOURS.CYAN }] },
+    { row: 12, col: 2, segments: [{ text: 'BACK       (PgUp)    previous page', fg: COLOURS.CYAN }] },
+    { row: 14, col: 2, segments: [{ text: 'SEND       (Enter)   send the code', fg: COLOURS.GREEN }] },
+    { row: 16, col: 2, segments: [{ text: 'All the keys: press GUIDE.', fg: COLOURS.WHITE }] },
+    {
+      row: 20,
+      col: 2,
+      segments: [
+        { text: ' MENU ', fg: COLOURS.BLACK, bg: COLOURS.YELLOW },
+        { text: ' to see the directory.', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+      ],
+    },
+    CODE_ROW,
+  ],
+};
+
 export const SOMMAIRE_PAGES_EN: readonly PageSource[] = [
   SOMMAIRE_ACCUEIL_PAGE_EN,
   SOMMAIRE_SUITE_PAGE_EN,
   SOMMAIRE_GUIDE_PAGE_EN,
   SOMMAIRE_GUIDE_HUD_PAGE_EN,
   SOMMAIRE_ERREUR_PAGE_EN,
+  SOMMAIRE_TOUCHE_PAGE_EN,
 ];
