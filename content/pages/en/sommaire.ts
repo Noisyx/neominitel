@@ -75,8 +75,9 @@ export const SOMMAIRE_ACCUEIL_PAGE_EN: PageSource = {
       row: 20,
       col: 2,
       segments: [
+        { text: 'Keys:', fg: COLOURS.WHITE },
         { text: ' GUIDE ', fg: COLOURS.BLACK, bg: COLOURS.WHITE },
-        { text: ' how to use ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+        { text: ' help ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
         { text: ' NEXT ', fg: COLOURS.BLACK, bg: COLOURS.WHITE },
         { text: ' the story', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
       ],

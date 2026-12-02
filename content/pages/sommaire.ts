@@ -119,8 +119,10 @@ export const SOMMAIRE_ACCUEIL_PAGE: PageSource = {
       row: 20,
       col: 2,
       segments: [
+        // GUIDE and SUITE are function keys, not service codes: say it, so nobody types them.
+        { text: 'Touches :', fg: COLOURS.WHITE },
         { text: ' GUIDE ', fg: COLOURS.BLACK, bg: COLOURS.WHITE },
-        { text: ' mode d emploi ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+        { text: ' aide ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
         { text: ' SUITE ', fg: COLOURS.BLACK, bg: COLOURS.WHITE },
         { text: ' histoire', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
       ],
