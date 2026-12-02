@@ -5,12 +5,34 @@ import {
   SOMMAIRE_GUIDE_PAGE,
   SOMMAIRE_INPUT_FIELD,
   SOMMAIRE_SUITE_PAGE,
+  SOMMAIRE_TOUCHE_PAGE,
 } from '../../content/pages/sommaire';
 import { encodePage, type PageSource } from '../videotex';
 import { localizePage } from './localize';
 import type { InputFieldSpec, Lang, Service, ServiceInput, ServiceOutput } from './types';
 
-export type SommairePageKey = 'accueil' | 'histoire' | 'guide' | 'guide-hud' | 'erreur';
+export type SommairePageKey = 'accueil' | 'histoire' | 'guide' | 'guide-hud' | 'erreur' | 'touche';
+
+/**
+ * Names of the Minitel function keys, in French and in English, as a visitor may type them in
+ * the service code field (accents, case and spaces ignored). SOMMAIRE and MENU are absent on
+ * purpose: they are also service codes and open the directory.
+ */
+const TYPED_KEY_NAMES: ReadonlySet<string> = new Set([
+  'ENVOI', 'SUITE', 'RETOUR', 'REPETITION', 'GUIDE', 'CORRECTION', 'ANNULATION', 'CONNEXION', 'FIN',
+  'CONNEXIONFIN', 'SEND', 'NEXT', 'BACK', 'REPEAT', 'DELETE', 'CANCEL', 'CONNECT', 'END', 'CONNECTEND',
+]);
+
+/** True when `text` is the name of a function key rather than a service code. */
+export function isTypedKeyName(text: string): boolean {
+  const cleaned = text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/^\s*3615/, '')
+    .replace(/[\s/]+/g, '');
+  return TYPED_KEY_NAMES.has(cleaned);
+}
 
 export interface SommaireState {
   readonly page: SommairePageKey;
@@ -40,6 +62,8 @@ function outputForKey(key: SommairePageKey, lang?: Lang): ServiceOutput {
       return makeOutput(SOMMAIRE_GUIDE_HUD_PAGE, lang);
     case 'erreur':
       return makeOutput(SOMMAIRE_ERREUR_PAGE, lang, SOMMAIRE_INPUT_FIELD);
+    case 'touche':
+      return makeOutput(SOMMAIRE_TOUCHE_PAGE, lang, SOMMAIRE_INPUT_FIELD);
   }
 }
 
@@ -98,7 +122,7 @@ export const sommaireService: Service<SommaireState> = {
           };
           return [next, outputForKey(state.previousPage, input.lang)];
         }
-        if (state.page === 'histoire' || state.page === 'erreur') {
+        if (state.page === 'histoire' || state.page === 'erreur' || state.page === 'touche') {
           const next: SommaireState = { page: 'accueil', previousPage: 'accueil' };
           return [next, outputForKey('accueil', input.lang)];
         }
@@ -106,12 +130,11 @@ export const sommaireService: Service<SommaireState> = {
       }
 
       case 'Envoi': {
-        // Known service codes are routed by `router.ts`; reaching here means unknown/empty code
-        const next: SommaireState = {
-          page: 'erreur',
-          previousPage: state.previousPage,
-        };
-        return [next, outputForKey('erreur', input.lang)];
+        // Known service codes are routed by `router.ts`; reaching here means unknown/empty code.
+        // A typed key name (GUIDE, SUITE...) gets a page that says to press the key instead.
+        const page: SommairePageKey = isTypedKeyName(input.text) ? 'touche' : 'erreur';
+        const next: SommaireState = { page, previousPage: state.previousPage };
+        return [next, outputForKey(page, input.lang)];
       }
 
       default:
