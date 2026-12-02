@@ -41,21 +41,21 @@ export const SOMMAIRE_ACCUEIL_PAGE: PageSource = {
       ],
     },
     {
-      row: 5,
+      row: 4,
       col: 1,
       segments: [
         { text: '========================================', fg: COLOURS.BLUE },
       ],
     },
     {
-      row: 7,
+      row: 5,
       col: 2,
       segments: [
         { text: 'Services Télétel ouverts sur la ligne :', fg: COLOURS.WHITE },
       ],
     },
     {
-      row: 9,
+      row: 7,
       col: 2,
       segments: [
         { text: ' MATHS   ', fg: COLOURS.BLACK, bg: COLOURS.CYAN },
@@ -63,14 +63,14 @@ export const SOMMAIRE_ACCUEIL_PAGE: PageSource = {
       ],
     },
     {
-      row: 10,
+      row: 8,
       col: 11,
       segments: [
         { text: 'Banc de mesure BER en direct', fg: COLOURS.WHITE },
       ],
     },
     {
-      row: 12,
+      row: 10,
       col: 2,
       segments: [
         { text: ' FANTOME ', fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
@@ -78,14 +78,14 @@ export const SOMMAIRE_ACCUEIL_PAGE: PageSource = {
       ],
     },
     {
-      row: 13,
+      row: 11,
       col: 11,
       segments: [
         { text: 'Décodez les spectres du réseau', fg: COLOURS.WHITE },
       ],
     },
     {
-      row: 15,
+      row: 13,
       col: 2,
       segments: [
         { text: ' LIBRE   ', fg: COLOURS.BLACK, bg: COLOURS.GREEN },
@@ -93,20 +93,26 @@ export const SOMMAIRE_ACCUEIL_PAGE: PageSource = {
       ],
     },
     {
-      row: 16,
+      row: 14,
       col: 11,
       segments: [
         { text: 'Composez et diffusez en audio', fg: COLOURS.WHITE },
       ],
     },
     {
-      row: 18,
+      row: 16,
       col: 2,
       segments: [
         { text: ' GALERIE ', fg: COLOURS.BLACK, bg: COLOURS.MAGENTA },
-        { text: ' ', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
-        { text: ' DEFI ', fg: COLOURS.WHITE, bg: COLOURS.RED },
-        { text: ' pages et défis d amis', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+        { text: ' Pages partagées par un ami', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
+      ],
+    },
+    {
+      row: 18,
+      col: 2,
+      segments: [
+        { text: ' DEFI    ', fg: COLOURS.WHITE, bg: COLOURS.RED },
+        { text: ' Page hantée, mot à trouver', fg: COLOURS.WHITE, bg: COLOURS.BLACK },
       ],
     },
     {
