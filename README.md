@@ -94,7 +94,7 @@ Every component in NeoMinitel was designed and verified spec-first in [`.kiro/`]
    - [`i18n`](.kiro/specs/i18n) — Properties **`I1`–`I10`** (French stays byte-identical by default, every page has an English twin, English pages and recordings speak English, service codes work in both languages).
    - [`neominitel-plus`](.kiro/specs/neominitel-plus) — Properties **`P1`–`P8`** (sound postcard round-trip, broadcast rule, serverless share codec, 3615 GALERIE and 3615 DEFI).
    - [`release-polish-audit`](.kiro/specs/release-polish-audit) — Bugfix spec (`bugfix.md` → `design.md` → `tasks.md`): tests that fail on each defect first, then 5 fixes and 19 regression tests (`RP1`–`RP7`).
-3. **61 correctness properties → 298 automated tests** (`Vitest` + `fast-check`), backed by signed signal conventions and derivations in [`docs/math.md`](docs/math.md) and [`docs/calibration.md`](docs/calibration.md).
+3. **61 correctness properties → 304 automated tests** (`Vitest` + `fast-check`), backed by signed signal conventions and derivations in [`docs/math.md`](docs/math.md) and [`docs/calibration.md`](docs/calibration.md).
 4. **Four agent hooks** in [`.kiro/hooks/`](.kiro/hooks) run on save (modem tests, content lint, ghost-level check, property-test coverage), the [`add-videotex-page`](.kiro/skills/add-videotex-page/SKILL.md) skill encodes how to add a bilingual Minitel page, and the Playwright MCP server ([`.kiro/settings/mcp.json`](.kiro/settings/mcp.json)) lets Kiro check the canvas screen in a real browser.
 
 ---
@@ -105,7 +105,7 @@ Every component in NeoMinitel was designed and verified spec-first in [`.kiro/`]
 |---|---|
 | `npm run dev` | Start Vite development server |
 | `npm run build` | Type-check (`tsc --noEmit`) and build static bundle into `dist/` |
-| `npm test` | Run fast unit & `fast-check` property suites (298 tests) |
+| `npm test` | Run fast unit & `fast-check` property suites (304 tests) |
 | `npm run test:slow` | Run extended Monte Carlo & high-iteration `fast-check` suites (`NEOMINITEL_SLOW=1`) |
 | `npm run lint` | Run ESLint across `src/`, `tests/`, `scripts/`, and `content/` |
 | `npx tsx scripts/generate-transmissions.ts --verify-only` | Verify `public/transmissions/L1..L5.wav` and `manifest.json` against `H2` / `H3` |
